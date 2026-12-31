@@ -14,7 +14,7 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
-COMMON_PORTS = (10808, 10809, 1080,  socks_port := 1081, 2080)
+COMMON_PORTS = (10808, 10809, 1080, 1081, 2080)
 TEST_URLS = (
     "https://www.google.com/generate_204",
     "https://www.cloudflare.com/",
@@ -44,7 +44,7 @@ def check_processes() -> str:
             capture_output=True, text=True, timeout=5, check=False,
         )
         output = result.stdout.strip()
-        return "v2rayN.exe found" if "v2rayN.exe" in output.lower() else "v2rayN.exe not found"
+        return "v2rayN.exe found" if "v2rayn.exe" in output.lower() else "v2rayN.exe not found"
     except (OSError, subprocess.SubprocessError) as exc:
         return f"Could not inspect processes ({type(exc).__name__})"
 
