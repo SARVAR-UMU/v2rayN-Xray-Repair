@@ -2,7 +2,7 @@
 
 A small, safe Windows diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-Version 0.5.0 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.6.0 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
 
 ## Features
 
@@ -64,15 +64,15 @@ See the [stability guide (Russian)](docs/stability.md) for limits and interpreta
 py .\app.py
 ```
 
-The interface includes a rolling chart and up to 60 in-memory measurement summaries. It presents local processes and listening ports, DNS and HTTPS
+The interface includes a rolling chart and up to 60 locally persisted measurement summaries. It presents local processes and listening ports, DNS and HTTPS
 results, and optional aggregate log statistics. Monitoring is explicitly
 started and stopped in the window. It runs three HTTPS checks per endpoint
 at each cycle, waiting for the selected interval after the preceding cycle.
-No server switching or VPN changes are performed.
+No server switching or VPN changes are performed. The tray button hides the window; clicking the tray icon restores it, and its right-click menu can start/stop monitoring or exit. Alerts report HTTPS failure and recovery transitions. A Windows session mutex prevents multiple copies of version 0.6.0 and compatible future versions.
 
 Enable or disable **Автозапуск Windows** in the window. The application adds
 only its own current-user startup entry and opens the window on sign-in.
-No network checks run until the user starts them. Keep the application folder
+Network checks do not run at sign-in by default. Enable the separate monitor-on-login option explicitly if desired. Keep the application folder
 at a stable location; disable autostart before moving it.
 
 ```powershell
@@ -83,6 +83,11 @@ py .\app.py --disable-autostart
 On Windows, native read-only APIs inspect processes and IPv4 TCP listeners
 without opening sockets to the local proxy. Only predefined process names and
 port states are reported.
+
+Local preferences and aggregate history are saved under the current user's LocalAppData
+in `v2rayN-Xray-Repair/diagnostics-state.json`. The file contains no raw logs,
+addresses, identifiers, configuration, or credentials. Reports are exported only on request.
+No telemetry is sent.
 
 ## Portable Windows executable
 

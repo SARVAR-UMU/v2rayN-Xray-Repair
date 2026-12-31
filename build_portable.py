@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
 PORTABLE = ROOT / "dist" / "XrayDiagnostics"
-SOURCE_FILES = ("app.py", "diagnose.py", "windows_state.py", "stability.py", "startup.py")
+SOURCE_FILES = ("app.py", "diagnose.py", "windows_state.py", "stability.py", "startup.py", "state_store.py", "windows_ui.py")
 
 
 def make_icon(path):

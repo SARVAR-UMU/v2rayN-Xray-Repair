@@ -12,6 +12,8 @@ from tkinter import filedialog, messagebox, ttk
 import diagnose
 import stability
 import startup
+import state_store
+import windows_ui
 
 BG = "#111827"
 PANEL = "#1e293b"
@@ -23,14 +25,19 @@ AMBER = "#fbbf24"
 
 
 class DiagnosticApp:
-    def __init__(self, root, smoke=False):
+    def __init__(self, root, smoke=False, on_startup=False):
         self.root = root
         self.results = queue.Queue()
+        self.tray_events = queue.Queue()
+        self.tray = None
+        self.smoke = smoke
+        self.last_health = None
         self.busy = False
         self.monitoring = False
         self.pending = None
         self.latest = None
-        self.history = deque(maxlen=60)
+        saved = state_store.clean({}) if smoke else state_store.load()
+        self.history = deque(saved['history'], maxlen=state_store.MAX_HISTORY)
         self.root.title("Xray Connection Diagnostics")
         self.root.geometry("1020x690")
         self.root.minsize(900, 690)
@@ -43,7 +50,8 @@ class DiagnosticApp:
         self.root.protocol("WM_DELETE_WINDOW", self.close)
         self.status = tk.StringVar(value="Готово к проверке")
         self.autostart = tk.BooleanVar(value=not smoke and startup.state() == "on")
-        self.interval = tk.StringVar(value="60")
+        self.interval = tk.StringVar(value=str(saved["interval"]))
+        self.monitor_on_login = tk.BooleanVar(value=saved["monitor_on_login"])
         self.success = tk.StringVar(value="—")
         self.latency = tk.StringVar(value="—")
         self.proxy = tk.StringVar(value="—")
@@ -52,7 +60,12 @@ class DiagnosticApp:
         self.style()
         self.build()
         if not smoke:
+            self.tray = windows_ui.Tray(self.tray_events, Path(__file__).with_name("XrayDiagnostics.ico"))
+            if not self.tray.start():
+                self.tray_button.config(state="disabled")
             self.root.after(100, self.poll)
+            if on_startup and self.monitor_on_login.get():
+                self.root.after(1500, self.start_login_monitor)
 
     def style(self):
         style = ttk.Style(self.root)
@@ -112,10 +125,19 @@ class DiagnosticApp:
                                          command=self.toggle_monitor)
         self.monitor_button.pack(side="left", padx=(0, 8))
         self.label(controls, "Интервал, с", color=MUTED).pack(side="left", padx=(4, 5))
-        ttk.Combobox(controls, textvariable=self.interval, values=("30", "60", "120", "300"),
-                     state="readonly", width=5).pack(side="left")
+        interval_box = ttk.Combobox(controls, textvariable=self.interval, values=("30", "60", "120", "300"),
+                                    state="readonly", width=5)
+        interval_box.pack(side="left")
+        interval_box.bind("<<ComboboxSelected>>", lambda _: self.save_preferences())
         ttk.Checkbutton(controls, text="Автозапуск Windows", variable=self.autostart,
                         command=self.change_startup).pack(side="right")
+
+        settings = tk.Frame(main, bg=BG)
+        settings.pack(fill="x", pady=(0, 9))
+        ttk.Checkbutton(settings, text="Мониторинг при входе в Windows",
+                        variable=self.monitor_on_login, command=self.save_preferences).pack(side="left")
+        self.tray_button = ttk.Button(settings, text="В системный трей", command=self.hide_to_tray)
+        self.tray_button.pack(side="right")
 
         chart_panel = tk.Frame(main, bg=PANEL, padx=14, pady=9)
         chart_panel.pack(fill="x", pady=(0, 12))
@@ -150,8 +172,9 @@ class DiagnosticApp:
         ttk.Button(bottom, text="Сохранить отчёт", command=self.export).pack(side="left", padx=8)
         self.label(bottom, variable=self.counts, color=MUTED).pack(side="right")
         self.label(main, variable=self.status, color=ACCENT).pack(fill="x", pady=(11, 0))
-        self.label(main, "HTTPS-проверки используют настройки системы. Автозапуск открывает окно, "
-                   "мониторинг включается вручную.", color=MUTED).pack(fill="x", pady=(4, 0))
+        self.label(main, "HTTPS использует настройки системы. История хранится локально. "
+                   "Кнопка «В системный трей» скрывает окно; выход — через меню значка.",
+                   color=MUTED).pack(fill="x", pady=(4, 0))
 
     def insert(self, item, state, elapsed="—", ok=None):
         tags = ("ok",) if ok is True else ("bad",) if ok is False else ()
@@ -201,6 +224,15 @@ class DiagnosticApp:
                 "mean_ms": round(sum(ok) / len(ok), 1) if ok else None,
             })
             self.draw_chart()
+            self.save_preferences()
+            healthy = len(ok) == len(samples)
+            if self.tray and healthy != self.last_health:
+                if not healthy:
+                    self.tray.notify("Проблема соединения",
+                                     f"Успешно {len(ok)} из {len(samples)} HTTPS-проверок.", True)
+                elif self.last_health is False:
+                    self.tray.notify("Соединение восстановлено", "Все HTTPS-проверки успешны.")
+            self.last_health = healthy
         if samples and len(ok) != len(samples):
             self.status.set("Есть неуспешные запросы. Проверь результаты; настройки не изменены.")
         else:
@@ -240,6 +272,49 @@ class DiagnosticApp:
         canvas.create_text(left, height - 5, text=f"Проверок: {len(self.history)}",
                            anchor="sw", fill=MUTED, font=("Segoe UI", 9))
 
+    def save_preferences(self):
+        if self.smoke:
+            return
+        try:
+            state_store.save({"interval": int(self.interval.get()),
+                              "monitor_on_login": self.monitor_on_login.get(),
+                              "history": list(self.history)})
+        except (OSError, ValueError):
+            self.status.set("Не удалось сохранить локальную историю или настройки.")
+
+    def start_login_monitor(self):
+        if not self.monitoring and self.monitor_on_login.get():
+            self.toggle_monitor()
+
+    def hide_to_tray(self):
+        if self.tray and self.tray.available:
+            self.root.withdraw()
+        else:
+            self.status.set("Системный трей недоступен.")
+
+    def show_window(self):
+        self.root.deiconify()
+        self.root.lift()
+        self.root.focus_force()
+
+    def poll_tray(self):
+        while True:
+            try:
+                event, _ = self.tray_events.get_nowait()
+            except queue.Empty:
+                return True
+            if event == "tray_show":
+                self.show_window()
+            elif event == "tray_toggle":
+                self.toggle_monitor()
+            elif event == "tray_exit":
+                self.close()
+                return False
+            elif event == "tray_unavailable":
+                self.tray_button.config(state="disabled")
+                self.show_window()
+                self.status.set("Системный трей недоступен.")
+
     def task(self, action):
         if self.busy:
             return
@@ -261,6 +336,8 @@ class DiagnosticApp:
         self.task(lambda: diagnose.build_report(attempts=3))
 
     def poll(self):
+        if not self.poll_tray():
+            return
         try:
             kind, value = self.results.get_nowait()
         except queue.Empty:
@@ -336,6 +413,8 @@ class DiagnosticApp:
         self.monitoring = False
         if self.pending is not None:
             self.root.after_cancel(self.pending)
+        if self.tray:
+            self.tray.stop()
         self.root.destroy()
 
 
@@ -344,6 +423,7 @@ def main():
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument("--startup", action="store_true")
     mode.add_argument("--smoke-test", action="store_true")
+    mode.add_argument("--tray-test", action="store_true")
     mode.add_argument("--enable-autostart", action="store_true")
     mode.add_argument("--disable-autostart", action="store_true")
     args = parser.parse_args()
@@ -355,8 +435,15 @@ def main():
         except OSError:
             print("Autostart unavailable; no VPN settings changed.")
             return 2
-    root = tk.Tk()
+    if args.tray_test:
+        tray = windows_ui.Tray(queue.Queue(), Path(__file__).with_name("XrayDiagnostics.ico"))
+        try:
+            print("Native notification icon:", "OK" if tray.start() else "unavailable")
+        finally:
+            tray.stop()
+        return 0
     if args.smoke_test:
+        root = tk.Tk()
         root.withdraw()
         app = DiagnosticApp(root, smoke=True)
         report = diagnose.demo_report()
@@ -370,9 +457,28 @@ def main():
         root.destroy()
         print("GUI smoke test: OK")
         return 0
-    DiagnosticApp(root)
-    root.mainloop()
-    return 0
+    try:
+        lock = windows_ui.Instance()
+    except OSError:
+        root = tk.Tk()
+        root.withdraw()
+        messagebox.showwarning("Запуск", "Не удалось получить блокировку единственного экземпляра.")
+        root.destroy()
+        return 2
+    try:
+        if not lock.acquired:
+            if not windows_ui.show_existing():
+                root = tk.Tk()
+                root.withdraw()
+                messagebox.showinfo("Запуск", "Программа уже запущена.")
+                root.destroy()
+            return 0
+        root = tk.Tk()
+        DiagnosticApp(root, on_startup=args.startup)
+        root.mainloop()
+        return 0
+    finally:
+        lock.close()
 
 
 if __name__ == "__main__":
