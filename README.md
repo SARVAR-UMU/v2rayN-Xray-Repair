@@ -122,6 +122,14 @@ When using the portable build, the startup entry points to its named launcher.
 - [x] Synthetic unit tests for connection diagnosis
 - [ ] Automated Windows CI
 
+## License
+
+This project is distributed under the [Custom Non-Commercial License](LICENSE).
+
+Commercial use or sale by companies is prohibited without prior written permission from SARVAR-UMU. For commercial licensing, please contact: tuck2794@proton.me.
+
+Bundled third-party components are subject to their own licenses.
+
 ## Disclaimer
 
 This project is independent and is not affiliated with the v2rayN or Xray projects. Use it at your own risk.
