@@ -1,10 +1,188 @@
-Custom Non-Commercial Software License
+SARVAR-UMU Personal and Educational Use License
+Version 1.0
 
-Copyright (c) 2026 SARVAR-UMU. All rights reserved.
+Copyright (c) 2026 SARVAR-UMU (also known as Cubernet123131). All rights reserved.
 
-Permission is hereby granted, free of charge, to any individual to use, copy, modify, and distribute this software and its associated documentation files (the "Software") strictly for personal, educational, and non-commercial purposes, subject to the following conditions:
+Licensor: SARVAR-UMU
 
-1. Commercial Prohibition: Companies, organizations, and individuals are strictly prohibited from selling, sublicensing, or using the Software (or any derivative works) for commercial purposes or financial gain without prior explicit written permission from the Copyright Holder (SARVAR-UMU). For commercial licensing inquiries, contact: tuck2794@proton.me.
-2. Attribution: The above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.
+Commercial licensing contact: tuck2794@proton.me
 
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+1. DEFINITIONS
+
+"Software" means this repository and all source code, object code, documentation, assets, data, and other materials in it, including any updates supplied by the Licensor, to the extent that the Licensor holds the applicable rights.
+
+"Licensor" means SARVAR-UMU (also known as Cubernet123131), the copyright holder.
+
+"You" means a natural person acting solely in their own personal capacity and not on behalf of, for the benefit of, or under the direction of any Entity.
+
+"Entity" means any company, corporation, partnership, sole proprietorship operating a business, association, government body, university, educational institution, non-profit organization, or any other organization, including any person acting on its behalf as an employee, contractor, or agent.
+
+"Permitted Purpose" means:
+
+(a) personal use that generates no revenue and no commercial advantage; and
+
+(b) private study, learning, self-education, or non-commercial education and research undertaken by an individual in their personal capacity.
+
+"Commercial Use" means any use that is directed toward, or reasonably expected to result in, commercial advantage, monetary compensation, or revenue, whether direct or indirect.
+
+It includes, without limitation:
+
+(i) use by or for an Entity, including internal business use, evaluation or testing for business purposes, and use in development or production environments of an Entity;
+
+(ii) selling, licensing, renting, leasing, or otherwise charging for the Software or any Derivative Work;
+
+(iii) including the Software or any Derivative Work in a product or service offered for a fee or supported by advertising or data monetization;
+
+(iv) offering the Software or a Derivative Work as a hosted, managed, cloud, or network service (SaaS, PaaS, API, or similar), even if no fee is charged for it;
+
+(v) using the Software to provide paid consulting, training, or other services; and
+
+(vi) using the Software, its outputs, or its code to train, fine-tune, or benchmark machine learning or artificial intelligence models for commercial purposes.
+
+"Derivative Work" means any work that is based on, incorporates, translates, adapts, or is derived from the Software or any part of it, in any form, including modifications, forks, ports, and rewrites that reproduce substantial protected expression from the Software.
+
+2. GRANT OF LICENSE
+
+Subject to the terms of this License, the Licensor grants You a worldwide, non-exclusive, non-transferable, non-sublicensable, royalty-free license, terminable as provided in Section 7, to use, copy, study, and modify the Software, and to create Derivative Works, solely for the Permitted Purpose.
+
+You may share copies of the Software, whether unmodified or modified, with other individuals only if:
+
+(a) the sharing is non-commercial and free of charge;
+
+(b) the recipient receives a complete copy of this License; and
+
+(c) all copyright notices, proprietary notices, and this License are preserved.
+
+Every eligible recipient receives their license directly from the Licensor, subject to the same terms.
+
+3. CONDITIONS
+
+3.1 Attribution
+
+You must retain the copyright notice:
+
+"Copyright (c) 2026 SARVAR-UMU (also known as Cubernet123131). All rights reserved."
+
+You must also retain this License text and all other applicable proprietary notices in every copy and Derivative Work of the Software.
+
+3.2 Modifications
+
+If You distribute a Derivative Work, it must be distributed under this License in full.
+
+You must clearly mark modified files as changed.
+
+Nothing in this License transfers to You any copyright ownership in the original Software. The Licensor retains all rights in the original Software that are not expressly granted under this License.
+
+3.3 No Misleading Use
+
+You may not use the names "SARVAR-UMU", "Cubernet123131", or the Licensor's marks to imply endorsement, sponsorship, or official approval of any Derivative Work without prior written permission.
+
+4. PROHIBITED ACTIVITIES
+
+Except as expressly authorized under a separate written license signed by the Licensor, You MUST NOT:
+
+(a) engage in any Commercial Use of the Software or any Derivative Work;
+
+(b) sell, resell, license for payment, sublicense, rent, lease, lend for consideration, or otherwise commercially exploit the Software or any Derivative Work;
+
+(c) distribute the Software or any Derivative Work as part of, or bundled with, any commercial product or service;
+
+(d) make the Software or any Derivative Work available to third parties as a hosted or network-accessible service;
+
+(e) use the Software or any Derivative Work on behalf of, inside, or for the benefit of any Entity, including internal use, use in an employer's systems, or use as part of paid or employment-related work;
+
+(f) remove, alter, or obscure any copyright, license, or attribution notice;
+
+(g) relicense the Software or any distributed Derivative Work under any other terms, including any open-source license;
+
+(h) attempt to circumvent the limitations of this License through intermediaries, affiliates, or arrangements intended to achieve activities prohibited by this License.
+
+5. COMMERCIAL LICENSING
+
+Any use outside the Permitted Purpose, including organizational or commercial use, requires the Licensor's prior explicit written permission to the extent that such use requires the Licensor's authorization under applicable law.
+
+To request a commercial license, contact:
+
+tuck2794@proton.me
+
+No permission is granted by silence, course of dealing, or failure to enforce any provision of this License.
+
+6. CONTRIBUTIONS
+
+Unless the Licensor agrees otherwise in writing, any contribution You intentionally submit to the Licensor for inclusion in the Software is submitted under this License.
+
+By submitting such a contribution, You grant the Licensor a perpetual, worldwide, non-exclusive, irrevocable, royalty-free, sublicensable license to use, reproduce, modify, distribute, and relicense that contribution, including under commercial terms.
+
+You represent that You have the necessary rights to submit the contribution and grant these permissions.
+
+7. TERMINATION
+
+To the extent permitted by applicable law, this License terminates automatically and immediately if You breach any of its terms.
+
+Upon termination, You must cease all use of the Software and Derivative Works under this License and delete all copies in Your possession or control, except copies required to be retained by applicable law.
+
+The Licensor may, at its sole discretion, reinstate the License in writing.
+
+Sections 1, 4, 5, 6, 7, 8, 9, 10, and 11 survive termination to the extent applicable.
+
+8. DISCLAIMER OF WARRANTY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, THE SOFTWARE IS PROVIDED "AS IS" AND "AS AVAILABLE", WITHOUT WARRANTY OF ANY KIND, EXPRESS, IMPLIED, OR STATUTORY, INCLUDING BUT NOT LIMITED TO ANY WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, NON-INFRINGEMENT, ACCURACY, SECURITY, OR UNINTERRUPTED OR ERROR-FREE OPERATION.
+
+THE ENTIRE RISK AS TO THE QUALITY AND PERFORMANCE OF THE SOFTWARE IS WITH YOU, EXCEPT TO THE EXTENT OTHERWISE REQUIRED BY APPLICABLE LAW.
+
+9. LIMITATION OF LIABILITY
+
+TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL THE LICENSOR OR ITS CONTRIBUTORS BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY, INCLUDING ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING LOSS OF DATA, PROFITS, GOODWILL, OR BUSINESS INTERRUPTION, WHETHER IN CONTRACT, TORT (INCLUDING NEGLIGENCE), OR OTHERWISE, ARISING FROM OR IN CONNECTION WITH THE SOFTWARE, ITS USE, OR OTHER DEALINGS IN IT, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGES.
+
+WHERE LIABILITY MAY LAWFULLY BE LIMITED BUT NOT EXCLUDED, IT SHALL BE LIMITED TO THE GREATER OF THE AMOUNT YOU PAID FOR THE SOFTWARE (ZERO IF NONE) AND USD 10.
+
+NOTHING IN THIS LICENSE EXCLUDES OR LIMITS LIABILITY THAT CANNOT LAWFULLY BE EXCLUDED OR LIMITED.
+
+10. REMEDIES
+
+Unauthorized use of the Software outside the scope of this License may constitute copyright infringement where such use requires the Licensor's authorization under applicable copyright law.
+
+A breach of Sections 3 or 4 may cause substantial harm to the Licensor.
+
+Subject to applicable law, the Licensor may seek injunctive relief, damages, or any other legally available remedy.
+
+11. GENERAL
+
+11.1 Entire Agreement
+
+This License constitutes the entire agreement concerning the Software between You and the Licensor, except for any separate written license signed by the Licensor.
+
+11.2 Severability
+
+If any provision of this License is held invalid or unenforceable, that provision shall be enforced to the maximum extent permitted by applicable law, and the remaining provisions shall remain in effect.
+
+11.3 No Waiver
+
+Failure by the Licensor to enforce any provision of this License does not constitute a waiver of that provision or any other right.
+
+11.4 No Assignment
+
+You may not assign or transfer this License without the Licensor's prior written permission.
+
+The Licensor may assign its rights to the extent permitted by applicable law.
+
+11.5 Third-Party Components
+
+Third-party software, libraries, dependencies, and bundled components, including Python, Tcl/Tk, and other external components, remain subject to their respective licenses.
+
+This License does not modify, replace, or restrict rights independently granted under those third-party licenses.
+
+11.6 Governing Law and Jurisdiction
+
+The applicable law and competent courts shall be determined in accordance with applicable conflict-of-laws and jurisdiction rules.
+
+Nothing in this License shall exclude or restrict any mandatory rights or protections provided by applicable law.
+
+---
+
+END OF LICENSE
+
+Copyright (c) 2026 SARVAR-UMU (also known as Cubernet123131). All rights reserved.
+
+Commercial licensing contact: tuck2794@proton.me

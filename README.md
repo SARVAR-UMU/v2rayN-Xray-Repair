@@ -124,9 +124,13 @@ When using the portable build, the startup entry points to its named launcher.
 
 ## License
 
-This project is distributed under the [Custom Non-Commercial License](LICENSE).
+This project is distributed under the [SARVAR-UMU Personal and Educational Use License, Version 1.0](LICENSE).
+
+The Software is intended for personal, non-commercial use and individual study. Organizational or commercial use, sale, or provision as a hosted service requires the Licensor's prior written permission, as set out in the License. Redistribution and modification are subject to the License's terms.
 
 Commercial use or sale by companies is prohibited without prior written permission from SARVAR-UMU. For commercial licensing, please contact: tuck2794@proton.me.
+
+Copyright (c) 2026 SARVAR-UMU (also known as Cubernet123131). All rights reserved.
 
 Bundled third-party components are subject to their own licenses.
 
