@@ -5,3 +5,14 @@ venv/
 .env
 *.log
 diagnostic-report.txt
+
+# Local v2rayN/Xray data — never commit profiles or subscriptions
+guiConfigs/
+binConfigs/
+config.json
+*.subscription
+*subscription*.txt
+*subscription*.json
+*.backup
+*.bak
+*.bak-*
