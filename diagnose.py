@@ -6,7 +6,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import os
-import shutil
 import socket
 import subprocess
 import sys
@@ -53,7 +52,7 @@ def check_installations() -> list[str]:
     found = []
     for path in CANDIDATE_DIRS:
         if path.exists():
-            found.append(str(path))
+            found.append(f"{path.parent.name}\\{path.name}" if path.parent == Path.home() else str(path))
     return found
 
 
