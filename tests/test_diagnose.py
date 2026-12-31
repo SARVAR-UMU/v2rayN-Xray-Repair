@@ -88,7 +88,7 @@ class DiagnosisTests(unittest.TestCase):
 
     @patch("diagnose.check_installations", side_effect=AssertionError("unexpected"))
     @patch("diagnose.socket.getaddrinfo", side_effect=AssertionError("unexpected"))
-    @patch("diagnose.subprocess.run", side_effect=AssertionError("unexpected"))
+    @patch("diagnose.windows_state.process_names", side_effect=AssertionError("unexpected"))
     @patch("diagnose.urllib.request.build_opener", side_effect=AssertionError("unexpected"))
     def test_demo_offline(self, *_):
         out = io.StringIO()
@@ -131,21 +131,17 @@ class DiagnosisTests(unittest.TestCase):
                 self.assertEqual(d.main(["--demo", "--output", str(path)]), 2)
             self.assertEqual(path.read_text(encoding="utf-8"), "keep me")
 
-    @patch("diagnose.os.name", "nt")
-    @patch("diagnose.subprocess.run")
-    def test_port_inspection(self, run):
-        run.return_value = Mock(returncode=0, stdout="[10808,10809]")
+    @patch("diagnose.windows_state.listener_ports")
+    def test_port_inspection(self, read):
+        read.return_value = {10808, 10809}
         states = d.check_ports()
         self.assertEqual(states["10808"], "LISTENING")
         self.assertEqual(states["1080"], "not listening")
-        run.return_value = Mock(returncode=1, stdout="SYNTHETIC_PRIVATE_MARKER")
+        read.side_effect = OSError("SYNTHETIC_PRIVATE_MARKER")
         self.assertTrue(all(value == "unknown" for value in d.check_ports().values()))
 
-    @patch("diagnose.os.name", "nt")
-    @patch("diagnose.subprocess.run")
-    def test_process_inspection(self, run):
-        run.side_effect = [Mock(returncode=0, stdout='"v2rayN.exe","123"'),
-                           Mock(returncode=0, stdout='"xray.exe","456"')]
+    @patch("diagnose.windows_state.process_names", return_value={"v2rayn.exe", "xray.exe"})
+    def test_process_inspection(self, read):
         self.assertEqual(d.check_processes(), {"v2rayN.exe": "found", "xray.exe": "found"})
 
 

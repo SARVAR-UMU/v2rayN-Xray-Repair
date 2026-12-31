@@ -4,7 +4,6 @@
 from __future__ import annotations
 
 import argparse
-import csv
 import datetime as dt
 import errno
 import http.client
@@ -14,7 +13,6 @@ import re
 import socket
 import ssl
 import statistics
-import subprocess
 import sys
 import time
 import urllib.error
@@ -22,7 +20,9 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-VERSION = "0.3.0"
+import windows_state
+
+VERSION = "0.5.0"
 COMMON_PORTS = (10808, 10809, 1080, 1081, 2080)
 TEST_URLS = (
     "https://www.google.com/generate_204",
@@ -145,47 +145,22 @@ def check_installations():
 
 def check_processes():
     result = dict.fromkeys(PROCESS_NAMES, "unknown")
-    if os.name != "nt":
+    try:
+        names = windows_state.process_names()
+        return {name: "found" if name.lower() in names else "not found"
+                for name in PROCESS_NAMES}
+    except (OSError, ValueError):
         return result
-    for name in PROCESS_NAMES:
-        try:
-            proc = subprocess.run(
-                ["tasklist", "/FI", f"IMAGENAME eq {name}", "/FO", "CSV", "/NH"],
-                capture_output=True, text=True, errors="replace", timeout=5, check=False)
-            if proc.returncode == 0:
-                matches = any(row and row[0].lower() == name.lower()
-                              for row in csv.reader(proc.stdout.splitlines()))
-                result[name] = "found" if matches else "not found"
-        except (OSError, subprocess.SubprocessError, csv.Error):
-            pass
-    return result
 
 
 def check_ports():
-    """Inspect TCP listeners without opening connections to local SOCKS ports."""
     states = {str(port): "unknown" for port in COMMON_PORTS}
-    if os.name != "nt":
-        return states
-    command = (
-        "$ErrorActionPreference='Stop'; "
-        "$ports=Get-NetTCPConnection -State Listen | "
-        "Where-Object { $_.LocalAddress -in @('127.0.0.1','0.0.0.0') } | "
-        "Select-Object -ExpandProperty LocalPort; "
-        "ConvertTo-Json -InputObject @($ports) -Compress"
-    )
     try:
-        result = subprocess.run(
-            ["powershell", "-NoProfile", "-NonInteractive", "-Command", command],
-            capture_output=True, text=True, errors="replace", timeout=15, check=False)
-        if result.returncode == 0:
-            ports = json.loads(result.stdout)
-            if not isinstance(ports, list) or not all(type(p) is int for p in ports):
-                return states
-            states = {str(p): "LISTENING" if p in ports else "not listening"
-                      for p in COMMON_PORTS}
-    except (OSError, ValueError, subprocess.SubprocessError):
-        pass
-    return states
+        ports = windows_state.listener_ports()
+        return {str(port): "LISTENING" if port in ports else "not listening"
+                for port in COMMON_PORTS}
+    except (OSError, ValueError):
+        return states
 
 
 def network_checks(attempts, timeout, compare_direct):

@@ -2,7 +2,7 @@
 
 A small, safe Windows diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-Version 0.3.0 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.5.0 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
 
 ## Features
 
@@ -58,6 +58,51 @@ The demo and automated tests use only synthetic records. The module makes no net
 
 See the [stability guide (Russian)](docs/stability.md) for limits and interpretation.
 
+## Windows desktop application
+
+```powershell
+py .\app.py
+```
+
+The interface includes a rolling chart and up to 60 in-memory measurement summaries. It presents local processes and listening ports, DNS and HTTPS
+results, and optional aggregate log statistics. Monitoring is explicitly
+started and stopped in the window. It runs three HTTPS checks per endpoint
+at each cycle, waiting for the selected interval after the preceding cycle.
+No server switching or VPN changes are performed.
+
+Enable or disable **Автозапуск Windows** in the window. The application adds
+only its own current-user startup entry and opens the window on sign-in.
+No network checks run until the user starts them. Keep the application folder
+at a stable location; disable autostart before moving it.
+
+```powershell
+py .\app.py --smoke-test
+py .\app.py --disable-autostart
+```
+
+On Windows, native read-only APIs inspect processes and IPv4 TCP listeners
+without opening sockets to the local proxy. Only predefined process names and
+port states are reported.
+
+## Portable Windows executable
+
+Build offline on Windows using the standard CPython installation, Pillow for
+icon generation, and the Windows .NET Framework C# compiler:
+
+```powershell
+py .\build_portable.py
+```
+
+Open `dist\XrayDiagnostics\XrayDiagnostics.exe`. The adjacent `app` and
+`runtime` folders are required. The portable distribution includes CPython,
+Tcl/Tk and its license; users do not need a separate Python installation.
+The Windows .NET Framework is required for the launcher. No user site-packages
+or VPN configuration is bundled. The executable is unsigned.
+
+Disable the previous version's autostart before enabling it in the new
+application; an existing entry for another installation is not overwritten.
+When using the portable build, the startup entry points to its named launcher.
+
 ## Privacy and safety
 
 - Do not upload subscription URLs, UUIDs, passwords, private keys, QR codes, or full configuration files.
@@ -73,7 +118,7 @@ See the [stability guide (Russian)](docs/stability.md) for limits and interpreta
 - [x] Basic DNS/HTTPS checks
 - [x] Optional offline log analyzer with aggregate-only output
 - [x] Synthetic unit tests for stability analysis
-- [ ] GUI
+- [x] Windows desktop GUI with optional user-level autostart
 - [x] Synthetic unit tests for connection diagnosis
 - [ ] Automated Windows CI
 
