@@ -11,6 +11,7 @@ The first version focuses on read-only diagnostics. It does not modify profiles,
 - Checks whether the Xray process is running.
 - Tests basic DNS and HTTPS connectivity to selected public endpoints.
 - Writes a diagnostic report with sensitive values deliberately excluded.
+- Optional offline stability analysis of recorded latency, Observatory and SOCKS errors.
 
 ## Requirements
 
@@ -32,6 +33,18 @@ Optional report path:
 py .\diagnose.py --output .\diagnostic-report.txt
 ```
 
+## Offline stability analysis
+
+```powershell
+py .\stability.py --demo
+py .\stability.py --demo --json
+py -m unittest discover -s tests -v
+```
+
+The demo and automated tests use only synthetic records. The module makes no network requests, does not discover logs automatically, and never modifies VPN or system settings. An explicitly selected local log can be analyzed with `--log PATH`; only aggregate counts and statistics are displayed. Accepted requests do not establish connection success.
+
+See the [stability guide (Russian)](docs/stability.md) for limits and interpretation.
+
 ## Privacy and safety
 
 - Do not upload subscription URLs, UUIDs, passwords, private keys, QR codes, or full configuration files.
@@ -45,7 +58,8 @@ py .\diagnose.py --output .\diagnostic-report.txt
 - [x] Read-only Windows diagnostics
 - [x] Port and process checks
 - [x] Basic DNS/HTTPS checks
-- [ ] Optional user-selected log parser with secret redaction
+- [x] Optional offline log analyzer with aggregate-only output
+- [x] Synthetic unit tests for stability analysis
 - [ ] GUI
 - [ ] Automated tests on Windows
 
