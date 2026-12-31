@@ -2,14 +2,15 @@
 
 A small, safe Windows diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-The first version focuses on read-only diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.3.0 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
 
 ## Features
 
-- Detects common v2rayN installation locations.
+- Detects common v2rayN installation locations without printing personal paths.
 - Checks whether common local proxy ports are listening.
 - Checks whether the Xray process is running.
-- Tests basic DNS and HTTPS connectivity to selected public endpoints.
+- Tests DNS and HTTPS connectivity to selected public endpoints, classifies failures, and reports elapsed response time.
+- Optional repeated checks, explicit comparison without Python proxy settings, and JSON output.
 - Writes a diagnostic report with sensitive values deliberately excluded.
 - Optional offline stability analysis of recorded latency, Observatory and SOCKS errors.
 
@@ -27,7 +28,19 @@ Open PowerShell in this directory:
 py .\diagnose.py
 ```
 
-Optional report path:
+Run an offline synthetic demo or inspect local processes and listening ports only:
+
+```powershell
+py .\diagnose.py --demo
+py .\diagnose.py --local-only
+py .\diagnose.py --attempts 3 --json
+```
+
+The standard run performs DNS and public HTTPS checks using system/environment proxy settings, which can bypass the proxy. Use `--compare-direct` only if you explicitly want an additional comparison with Python proxy settings disabled; that test can expose your connection's source IP to the public endpoints. A VPN or TUN adapter may still route the traffic. Timeouts apply to individual network operations, not the entire run. Reported milliseconds measure elapsed time to HTTP response headers, not ping.
+
+For local log analysis without remote checks: `py .\diagnose.py --log PATH`. The user must select the file; only aggregate counts are reported. No real logs are included in the repository.
+
+Optional report path (must not already exist):
 
 ```powershell
 py .\diagnose.py --output .\diagnostic-report.txt
@@ -61,7 +74,8 @@ See the [stability guide (Russian)](docs/stability.md) for limits and interpreta
 - [x] Optional offline log analyzer with aggregate-only output
 - [x] Synthetic unit tests for stability analysis
 - [ ] GUI
-- [ ] Automated tests on Windows
+- [x] Synthetic unit tests for connection diagnosis
+- [ ] Automated Windows CI
 
 ## Disclaimer
 
