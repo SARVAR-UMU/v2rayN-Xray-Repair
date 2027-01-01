@@ -2,7 +2,9 @@
 
 A small, safe Windows diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-Version 0.6.0 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.6.1 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+
+[Русский README](README.ru.md) | English
 
 ## Features
 
@@ -60,6 +62,8 @@ See the [stability guide (Russian)](docs/stability.md) for limits and interpreta
 
 ## Windows desktop application
 
+Select **Русский / English** in the top-right corner. Language changes take effect immediately and the preference is saved locally. JSON report keys and command-line output remain in English.
+
 ```powershell
 py .\app.py
 ```
@@ -84,7 +88,7 @@ On Windows, native read-only APIs inspect processes and IPv4 TCP listeners
 without opening sockets to the local proxy. Only predefined process names and
 port states are reported.
 
-Local preferences and aggregate history are saved under the current user's LocalAppData
+Local language, preferences and aggregate history are saved under the current user's LocalAppData
 in `v2rayN-Xray-Repair/diagnostics-state.json`. The file contains no raw logs,
 addresses, identifiers, configuration, or credentials. Reports are exported only on request.
 No telemetry is sent.

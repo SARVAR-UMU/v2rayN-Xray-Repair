@@ -12,7 +12,7 @@ from PIL import Image, ImageDraw
 
 ROOT = Path(__file__).resolve().parent
 PORTABLE = ROOT / "dist" / "XrayDiagnostics"
-SOURCE_FILES = ("app.py", "diagnose.py", "windows_state.py", "stability.py", "startup.py", "state_store.py", "windows_ui.py")
+SOURCE_FILES = ("app.py", "diagnose.py", "windows_state.py", "stability.py", "startup.py", "state_store.py", "windows_ui.py", "i18n.py")
 
 
 def make_icon(path):
@@ -74,6 +74,9 @@ def main():
     make_icon(icon)
     shutil.copy2(icon, ROOT / "XrayDiagnostics.ico")
     copy_runtime(PORTABLE / "runtime")
+    for name in ("LICENSE", "README.md", "README.ru.md", "RELEASE_NOTES.md"):
+        if (ROOT / name).is_file():
+            shutil.copy2(ROOT / name, PORTABLE / name)
     csc = Path(r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe")
     if not csc.is_file():
         csc = Path(r"C:\Windows\Microsoft.NET\Framework\v4.0.30319\csc.exe")

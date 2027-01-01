@@ -1,5 +1,6 @@
 """Local aggregate history and preferences. No logs, credentials or URLs."""
 
+import i18n
 import json
 import math
 import os
@@ -36,7 +37,7 @@ def clean(data):
             history.append({"successful": ok, "attempts": total, "mean_ms": mean})
     return {"interval": interval if type(interval) is int and interval in INTERVALS else 60,
             "monitor_on_login": data.get("monitor_on_login") is True,
-            "history": history}
+            "history": history, "language": i18n.normalize(data.get("language"))}
 
 
 def load(path=None):

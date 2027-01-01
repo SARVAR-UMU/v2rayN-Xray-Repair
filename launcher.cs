@@ -8,8 +8,8 @@ using System.Windows.Forms;
 [assembly: AssemblyDescription("Read-only connection diagnostics")]
 [assembly: AssemblyProduct("Xray Connection Diagnostics")]
 [assembly: AssemblyCompany("v2rayN-Xray-Repair")]
-[assembly: AssemblyVersion("0.6.0.0")]
-[assembly: AssemblyFileVersion("0.6.0.0")]
+[assembly: AssemblyVersion("0.6.1.0")]
+[assembly: AssemblyFileVersion("0.6.1.0")]
 
 internal static class Launcher
 {

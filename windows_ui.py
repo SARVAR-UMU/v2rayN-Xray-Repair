@@ -1,4 +1,5 @@
 """Windows-only native tray and single-instance support; no external dependencies."""
+import i18n
 import ctypes as c
 from ctypes import wintypes as w
 import os
@@ -87,6 +88,7 @@ class Tray:
     """A native Windows notification icon, managed on its own message-loop thread."""
 
     def __init__(self, events, icon):
+        self.language = "ru"
         self.events = events
         self.icon_path = str(Path(icon))
         self.command = queue.Queue(maxsize=8)
@@ -167,7 +169,7 @@ class Tray:
                 return
             try:
                 for index, label in ((1, "Открыть"), (2, "Старт / стоп мониторинга"), (3, "Выход")):
-                    append(handle, 0, index, label)
+                    append(handle, 0, index, i18n.tr(self.language, label))
                 point = w.POINT()
                 cursor(c.byref(point))
                 foreground(hwnd)
@@ -203,7 +205,9 @@ class Tray:
                         notify(1, c.byref(item))
                     return 0
                 if msg == taskbar_created and taskbar_created:
-                    if not add():
+                    if add():
+                        self.events.put(("tray_available", None))
+                    else:
                         self.events.put(("tray_unavailable", None))
                     return 0
                 if msg == WM_CLOSE:
