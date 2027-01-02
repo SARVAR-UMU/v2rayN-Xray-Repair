@@ -2,7 +2,7 @@
 
 A small, read-only cross-platform diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-Version 0.7.0-alpha.1 (experimental development branch) focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.7.0-alpha.2 (experimental development branch) focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
 
 [Русский README](README.ru.md) | English
 
@@ -19,9 +19,9 @@ Version 0.7.0-alpha.1 (experimental development branch) focuses on read-only con
 ## Requirements
 
 - Stable release v0.6.1: Windows 10/11 x64.
-- Experimental source v0.7.0-alpha.1: Windows 10/11, Linux, macOS (Intel and Apple Silicon targets). Native compatibility must be confirmed by CI and testing before a stable release.
-- Python 3.10+; Tkinter/Tcl/Tk for the GUI (on Debian/Ubuntu install `python3-tk` if absent). No third-party runtime Python packages.
-- Windows native tray and notifications remain Windows-only; POSIX GUI has single-instance protection and foreground monitoring.
+- Experimental source v0.7.0-alpha.2: Windows 10/11, Linux, macOS (Intel and Apple Silicon targets). Native compatibility must be confirmed by CI and testing before a stable release.
+- Python 3.10+; Tkinter/Tcl/Tk for the GUI (on Debian/Ubuntu install `python3-tk` if absent). The CLI and base GUI require no third-party runtime Python packages. The optional macOS tray uses PyObjC Cocoa (included in native review builds).
+- Windows native tray and notifications are preserved. Linux X11 offers an optional click-to-restore tray and macOS offers a native menu-bar icon. POSIX notifications and native Wayland tray are not implemented.
 
 ## Run on Linux and macOS (experimental)
 
@@ -41,7 +41,19 @@ Linux history and preferences use `$XDG_STATE_HOME` (absolute path) or `~/.local
 
 ### Native review builds
 
-Development CI is intended to test Windows x64, Linux x64 and macOS Intel/Apple Silicon separately. Experimental Linux/macOS tar.gz bundles can be built on the respective OS with PyInstaller as a build-only dependency; use `python3 build_posix.py --smoke-test` from a fresh checkout after installing PyInstaller. The Linux archive has a desktop executable and a CLI executable, each with its runtime directory. The macOS archive has an `.app` and a CLI directory. Keep bundled files together, and run only archives whose checksums and origin you trust. macOS review bundles are not Developer ID signed/notarized; Gatekeeper may restrict them. Do not disable system security. AppImage, DEB, DMG and Apple distribution signing are future packaging steps. CI review artifacts are not official releases.
+Development CI tests Windows x64, Linux x64, macOS Intel x64 and Apple Silicon ARM64 separately. Review builds are not official releases.
+
+| Target | Review packages | Launch / installation |
+|---|---|---|
+| Windows x64 | ZIP | Extract all files and launch XrayDiagnostics.exe |
+| Linux x64 | TAR.GZ, DEB, AppImage | Extract the archive, install DEB using the graphical package manager or `sudo apt install ./<file>.deb`, or make the AppImage executable and launch it |
+| macOS Intel / Apple Silicon | TAR.GZ, DMG | Mount the appropriate DMG and copy XrayDiagnostics.app to Applications before launching; CLI directory is separate |
+
+For Linux DEB, commands after installation are `xray-diagnostics` and `xray-diagnostics-cli`; the CLI defaults to local-only without arguments. AppImage supports `--cli --local-only`, `--cli --demo`, and other explicit CLI arguments. AppImage needs a stable path to enable autostart. The supported Linux build baseline is Ubuntu 22.04 x64 (glibc 2.35+); older distributions are not guaranteed. Native Wayland tray is unavailable; Linux X11 requires an existing XEmbed tray manager. Click the X11 icon to restore the window; monitoring and quit remain in the main window. On macOS, the menu-bar icon can open the window, start/stop monitoring and quit. On POSIX, the window is restored if the tray helper exits. Existing Windows tray and notifications remain unchanged; POSIX notifications are not yet implemented.
+
+Build from a fresh checkout on the target OS: install PyInstaller and Pillow as build dependencies; on macOS additionally install `pyobjc-framework-Cocoa==12.1`. Run `python3 build_posix.py --smoke-test` then `python3 package_installers.py --smoke-test`. To additionally build AppImage on Linux, supply the verified appimagetool 1.9.1 and type2 runtime 20251108 via `--appimagetool` and `--appimage-runtime`; the script validates both SHA-256 digests. Installer verification extracts DEB, executes AppImage in extraction mode, and verifies/mounts/copies DMG, never installs the test package on the runner. CI also runs `--tray-test` with a graphical tray manager where supported. The review archive includes available third-party license notices; audit all bundled runtime licenses before formal publication.
+
+All packaged files must remain together when extracted. Review packages are not Developer ID signed/notarized on macOS; Gatekeeper may restrict them. Do not disable system security. A Mac app opened from a mounted DMG or translocated location cannot enable autostart; copy it to a permanent location first. Check SHA256SUMS.txt before testing.
 
 ## Run on Windows
 
@@ -152,8 +164,10 @@ When using the portable build, the startup entry points to its named launcher.
 - [x] Synthetic unit tests for connection diagnosis
 - [x] Experimental Linux/macOS source adapters and terminal launchers
 - [ ] Native CI validation and packaging on all target architectures
-- [ ] Linux/macOS native tray and notification integration
-- [ ] AppImage, DEB, DMG and signed release distribution
+- [x] Experimental Linux X11 and macOS menu-bar tray implementation
+- [ ] Native Wayland tray and POSIX notifications
+- [x] Experimental AppImage, DEB and DMG packaging scripts
+- [ ] User-device validation, distribution signing and notarization
 
 ## License
 

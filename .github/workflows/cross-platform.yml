@@ -42,37 +42,57 @@ jobs:
         if: runner.os == 'Linux'
         run: |
           sudo apt-get update
-          sudo apt-get install -y xvfb xauth
+          sudo apt-get install -y xvfb xauth desktop-file-utils squashfs-tools dpkg-dev trayer
       - name: Test POSIX shell and Linux desktop
         if: runner.os == 'Linux'
         run: |
           bash diagnostics.sh --demo --json
           dash diagnostics.sh --demo --json
           xvfb-run -a python app.py --smoke-test
+          xvfb-run -a sh -c 'trayer --edge top --align right & manager=$!; trap "kill $manager 2>/dev/null || true" EXIT; sleep 2; python app.py --tray-test' 
+      - name: Install native macOS tray dependency
+        if: runner.os == 'macOS'
+        run: python -m pip install pyobjc-framework-Cocoa==12.1
       - name: Test macOS shell and desktop
         if: runner.os == 'macOS'
         run: |
           sh diagnostics.sh --demo --json
           python app.py --smoke-test
+          python app.py --tray-test
       - name: Test Windows desktop
         if: runner.os == 'Windows'
         run: python app.py --smoke-test
       - name: Install build dependencies (POSIX)
         if: runner.os != 'Windows'
-        run: python -m pip install PyInstaller==6.22.3
+        run: python -m pip install PyInstaller==6.22.3 pillow
       - name: Build and test Linux archive
         if: runner.os == 'Linux'
-        run: xvfb-run -a python build_posix.py --smoke-test
+        run: xvfb-run -a sh -c 'trayer --edge top --align right & manager=$!; trap "kill $manager 2>/dev/null || true" EXIT; sleep 2; python build_posix.py --smoke-test --tray-test' 
       - name: Build and test macOS archive
         if: runner.os == 'macOS'
-        run: python build_posix.py --smoke-test
+        run: python build_posix.py --smoke-test --tray-test
+      - name: Fetch pinned AppImage build tool and runtime
+        if: runner.os == 'Linux'
+        run: |
+          curl --fail --location --retry 3 'https://github.com/AppImage/appimagetool/releases/download/1.9.1/appimagetool-x86_64.AppImage' -o "$RUNNER_TEMP/appimagetool.AppImage"
+          curl --fail --location --retry 3 'https://github.com/AppImage/type2-runtime/releases/download/20251108/runtime-x86_64' -o "$RUNNER_TEMP/appimage-runtime"
+          echo "ed4ce84f0d9caff66f50bcca6ff6f35aae54ce8135408b3fa33abfc3cb384eb0  $RUNNER_TEMP/appimagetool.AppImage" | sha256sum -c -
+          echo "2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d  $RUNNER_TEMP/appimage-runtime" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/appimagetool.AppImage"
+      - name: Build and verify Linux DEB and AppImage
+        if: runner.os == 'Linux'
+        run: xvfb-run -a sh -c 'trayer --edge top --align right & manager=$!; trap "kill $manager 2>/dev/null || true" EXIT; sleep 2; python package_installers.py --smoke-test --tray-test --appimagetool "$RUNNER_TEMP/appimagetool.AppImage" --appimage-runtime "$RUNNER_TEMP/appimage-runtime"' 
+      - name: Build and verify macOS DMG
+        if: runner.os == 'macOS'
+        run: python package_installers.py --smoke-test --tray-test
       - name: Build Windows portable archive (native)
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
           python -m pip install pillow
           python build_portable.py
-          $archive = 'dist/XrayDiagnostics-v0.7.0-alpha.1-windows-x64.zip'
+          $version = python -c "from diagnose import VERSION; print(VERSION)"
+          $archive = "dist/XrayDiagnostics-v$version-windows-x64.zip"
           Compress-Archive -Path 'dist/XrayDiagnostics' -DestinationPath $archive
           $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
           "$hash  $(Split-Path $archive -Leaf)" | Set-Content -Encoding ascii 'dist/SHA256SUMS.txt'
@@ -83,6 +103,9 @@ jobs:
           path: |
             dist/*.tar.gz
             dist/*.zip
+            dist/*.deb
+            dist/*.AppImage
+            dist/*.dmg
             dist/SHA256SUMS.txt
           if-no-files-found: error
           retention-days: 7

@@ -27,6 +27,14 @@ def entry_path():
 def arguments():
     exe = Path(sys.executable).absolute()
     if getattr(sys, "frozen", False):
+        if sys.platform.startswith("linux") and os.environ.get("APPIMAGE"):
+            # AppImage mounts disappear when the application closes. Use the original file.
+            image = Path(os.environ["APPIMAGE"])
+            if not image.is_absolute() or not image.is_file() or not os.access(image, os.X_OK):
+                raise OSError("AppImage path unavailable")
+            exe = image
+        if sys.platform == "darwin" and (str(exe).startswith("/Volumes/") or "AppTranslocation" in exe.parts):
+            raise OSError("Move the app to a permanent location before enabling autostart")
         return [str(exe), "--startup"]
     return [str(exe), str(Path(__file__).with_name("app.py").resolve()), "--startup"]
 

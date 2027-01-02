@@ -63,10 +63,10 @@ class DiagnosticApp:
         self.counts = tk.StringVar(value=self.tr('Проверка ещё не проводилась'))
         self.style()
         self.build()
-        if not smoke and desktop_platform.WINDOWS:
+        if not smoke:
             self.tray = desktop_platform.Tray(self.tray_events, Path(__file__).with_name("XrayDiagnostics.ico"))
             self.tray.language = self.language
-            if not self.tray.start():
+            if not self.tray.start() or not self.tray.available:
                 self.tray_button.config(state="disabled")
         if not smoke:
             self.root.after(100, self.poll)
@@ -171,7 +171,7 @@ class DiagnosticApp:
         settings.pack(fill="x", pady=(0, 9))
         ttk.Checkbutton(settings, text=self.tr('Мониторинг при входе в Windows') if desktop_platform.WINDOWS else self.tr('Мониторинг при входе'),
                         variable=self.monitor_on_login, command=self.save_preferences).pack(side="left")
-        self.tray_button = ttk.Button(settings, text=self.tr('В системный трей') if desktop_platform.WINDOWS else self.tr('Трей (только Windows)'), command=self.hide_to_tray)
+        self.tray_button = ttk.Button(settings, text=self.tr('В системный трей'), command=self.hide_to_tray)
         self.tray_button.pack(side="right")
         if not desktop_platform.WINDOWS:
             self.tray_button.config(state="disabled")
@@ -350,7 +350,8 @@ class DiagnosticApp:
                 self.tray_button.config(state="normal")
             elif event == "tray_unavailable":
                 self.tray_button.config(state="disabled")
-                self.show_window()
+                if self.root.state() == "withdrawn":
+                    self.show_window()
                 self.status.set(self.tr('Системный трей недоступен.'))
 
     def task(self, action):
@@ -459,15 +460,18 @@ def main():
     mode.add_argument("--startup", action="store_true")
     mode.add_argument("--smoke-test", action="store_true")
     mode.add_argument("--tray-test", action="store_true")
+    mode.add_argument("--tray-helper", choices=("ru", "en"), help=argparse.SUPPRESS)
     mode.add_argument("--enable-autostart", action="store_true")
     mode.add_argument("--disable-autostart", action="store_true")
     args = parser.parse_args()
     if not (desktop_platform.WINDOWS or desktop_platform.POSIX_DESKTOP):
         print("Unsupported operating system.")
         return 2
-    if not desktop_platform.WINDOWS and args.tray_test:
-        print("Native tray is currently Windows-only.")
-        return 2
+    if args.tray_helper:
+        if not desktop_platform.POSIX_DESKTOP:
+            return 2
+        from posix_tray import helper
+        return helper(args.tray_helper)
     if args.enable_autostart or args.disable_autostart:
         try:
             result = startup.set_enabled(args.enable_autostart)
@@ -479,10 +483,12 @@ def main():
     if args.tray_test:
         tray = desktop_platform.Tray(queue.Queue(), Path(__file__).with_name("XrayDiagnostics.ico"))
         try:
-            print("Native notification icon:", "OK" if tray.start() else "unavailable")
+            started = tray.start()
+            available = started and (tray.available if desktop_platform.WINDOWS else tray.wait_ready())
+            print("Native tray:", "OK" if available else "unavailable")
         finally:
             tray.stop()
-        return 0
+        return 0 if available else 2
     if args.smoke_test:
         root = tk.Tk()
         root.withdraw()

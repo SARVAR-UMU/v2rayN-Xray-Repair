@@ -9,6 +9,8 @@ POSIX_DESKTOP = sys.platform.startswith("linux") or sys.platform == "darwin"
 if WINDOWS:
     from windows_ui import Instance, Tray, show_existing
 else:
+    from posix_tray import Tray
+
     class Instance:
         """Per-user advisory lock; never delete the lock inode while in use."""
         def __init__(self):

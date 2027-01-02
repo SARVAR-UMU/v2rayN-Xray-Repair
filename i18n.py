@@ -1,7 +1,6 @@
 """User-interface localization. Report field names remain stable."""
 LANGUAGES = {"ru": "Русский", "en": "English"}
 EN = {
-    "Трей (только Windows)": "Tray (Windows only)",
     "Автозапуск при входе": "Autostart on sign-in",
     "Мониторинг при входе": "Monitor on sign-in",
     "Открывать эту программу при следующем входе? Сетевые проверки при запуске выполняются только при включённом мониторинге при входе.": "Open this application on the next sign-in? Network checks run only if monitoring on sign-in is enabled.",

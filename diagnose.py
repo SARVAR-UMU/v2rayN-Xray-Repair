@@ -21,7 +21,7 @@ from pathlib import Path
 
 import platform_state
 
-VERSION = "0.7.0-alpha.1"
+VERSION = "0.7.0-alpha.2"
 COMMON_PORTS = (10808, 10809, 1080, 1081, 2080)
 TEST_URLS = (
     "https://www.google.com/generate_204",

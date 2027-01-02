@@ -1,3 +1,19 @@
+# v0.7.0-alpha.2 — Installer and tray review / Установщики и трей
+
+Experimental review only; not a stable release.
+
+- Native Linux x64 DEB and AppImage review packaging, macOS Intel and ARM64 DMG, with package smoke tests and SHA-256 checksums.
+- Optional X11 tray with click-to-restore; native macOS status item with Open, Monitor and Quit. Missing or lost tray never hides the main window. Native Wayland and POSIX notifications are not implemented.
+- AppImage autostart uses the original file, not its temporary mount. macOS autostart requires a permanent app location.
+- All native review builds still require real-device validation, license audit and distribution signing/notarization before publication.
+
+Экспериментальная версия для проверки, не официальный релиз.
+
+- Пакеты DEB и AppImage для Linux x64, DMG для macOS Intel и ARM64, проверка запуска и контрольные суммы SHA-256.
+- Трей X11 (щелчок — открыть окно), значок в строке меню macOS (открыть, мониторинг, выход). При недоступности трея окно остаётся доступным. Нативный Wayland и уведомления POSIX пока не реализованы.
+- Автозагрузка AppImage использует исходный файл; для macOS требуется постоянное размещение приложения.
+- До официального выпуска необходимы проверка на устройствах пользователей, аудит сторонних лицензий и подпись/нотариальное заверение.
+
 # v0.7.0-alpha.1 — Cross-platform development / Кроссплатформенная разработка
 
 **Experimental source and review builds only; this is not a stable release.**
