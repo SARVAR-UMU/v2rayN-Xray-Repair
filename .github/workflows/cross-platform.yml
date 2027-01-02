@@ -1,0 +1,88 @@
+name: Cross-platform review builds
+
+on:
+  push:
+    branches: ["development/v0.7.0-cross-platform"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-2022
+            target: windows-x64
+          - os: ubuntu-22.04
+            target: linux-x64
+          - os: macos-15-intel
+            target: macos-x64
+          - os: macos-15
+            target: macos-arm64
+    name: ${{ matrix.target }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Synthetic tests (offline)
+        run: python -m unittest discover -s tests -v
+      - name: Synthetic CLI demo (offline)
+        run: python diagnose.py --demo --json
+      - name: Prepare Linux GUI test display
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y xvfb xauth
+      - name: Test POSIX shell and Linux desktop
+        if: runner.os == 'Linux'
+        run: |
+          bash diagnostics.sh --demo --json
+          dash diagnostics.sh --demo --json
+          xvfb-run -a python app.py --smoke-test
+      - name: Test macOS shell and desktop
+        if: runner.os == 'macOS'
+        run: |
+          sh diagnostics.sh --demo --json
+          python app.py --smoke-test
+      - name: Test Windows desktop
+        if: runner.os == 'Windows'
+        run: python app.py --smoke-test
+      - name: Install build dependencies (POSIX)
+        if: runner.os != 'Windows'
+        run: python -m pip install PyInstaller==6.22.3
+      - name: Build and test Linux archive
+        if: runner.os == 'Linux'
+        run: xvfb-run -a python build_posix.py --smoke-test
+      - name: Build and test macOS archive
+        if: runner.os == 'macOS'
+        run: python build_posix.py --smoke-test
+      - name: Build Windows portable archive (native)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          python -m pip install pillow
+          python build_portable.py
+          $archive = 'dist/XrayDiagnostics-v0.7.0-alpha.1-windows-x64.zip'
+          Compress-Archive -Path 'dist/XrayDiagnostics' -DestinationPath $archive
+          $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLowerInvariant()
+          "$hash  $(Split-Path $archive -Leaf)" | Set-Content -Encoding ascii 'dist/SHA256SUMS.txt'
+      - name: Upload review artifact (does not publish a release)
+        uses: actions/upload-artifact@v4
+        with:
+          name: XrayDiagnostics-${{ matrix.target }}-review
+          path: |
+            dist/*.tar.gz
+            dist/*.zip
+            dist/SHA256SUMS.txt
+          if-no-files-found: error
+          retention-days: 7
