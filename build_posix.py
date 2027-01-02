@@ -37,7 +37,7 @@ def build(name, entry, gui=False):
 
 def copy_licenses(stage):
     """Keep the available upstream license/notice files separate from our license."""
-    names = ("PyInstaller", "pyobjc-core", "pyobjc-framework-Cocoa")
+    names = ("PyInstaller", "pyobjc-core", "pyobjc-framework-Cocoa", "dbus-next")
     for name in names:
         try:
             distribution = metadata.distribution(name)
@@ -57,6 +57,7 @@ def copy_licenses(stage):
         "The project's license does not apply to third-party components.\n"
         "Python and Tcl/Tk: upstream license terms; PyInstaller: bootloader exception and upstream terms.\n"
         "macOS status item: PyObjC core and Cocoa (MIT); see third-party-licenses.\n"
+        "Linux StatusNotifierItem: dbus-next (MIT); see third-party-licenses.\n"
         "AppImage runtime: upstream terms at https://github.com/AppImage/type2-runtime.\n"
         "Review builds only; audit bundled runtime and dependency notices before an official release.\n", encoding="utf-8")
 

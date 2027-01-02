@@ -1,3 +1,19 @@
+# v0.7.0-alpha.3 — Linux StatusNotifierItem / Трей Linux Wayland/X11
+
+Experimental review only; not a stable release.
+
+- Optional KDE-compatible StatusNotifierItem tray over an existing local D-Bus session, usable with compatible Wayland and X11 panels, with XEmbed fallback on X11. Click-to-restore, localized tooltip, no desktop configuration or service activation.
+- No active host: the tray is unavailable and the window remains accessible. Host/watcher loss or parent EOF terminates the helper; the parent restores the window on unexpected helper exit.
+- Unit tests and isolated D-Bus integration fixture test registration, activation, localization, and loss of host/watcher; CI checks the source and packaged Linux GUI. Real Wayland desktops still require validation; Tk may require XWayland.
+- POSIX native notifications, distribution signing/notarization and real-device validation remain pending.
+
+Экспериментальная версия для проверки, не официальный релиз.
+
+- Трей StatusNotifierItem через существующую локальную D-Bus для совместимых панелей Wayland/X11, запасной вариант XEmbed в X11. Щелчок возвращает окно; подсказка локализована. Настройки рабочего стола и службы не изменяются.
+- Если панели нет, трей недоступен. При потере панели/менеджера либо завершении родителя вспомогательный процесс завершается; главное окно возвращается при неожиданной потере трея.
+- Модульные тесты и изолированный тест D-Bus; CI проверяет исходники и нативную сборку Linux. Проверка реальных окружений Wayland ещё нужна, Tk может требовать XWayland.
+- Нативные уведомления POSIX, подпись, нотариальное заверение и тесты на компьютерах пользователей ещё не выполнены.
+
 # v0.7.0-alpha.2 — Installer and tray review / Установщики и трей
 
 Experimental review only; not a stable release.

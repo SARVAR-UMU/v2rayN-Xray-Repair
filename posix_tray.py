@@ -53,12 +53,17 @@ class Tray:
         threading.Thread(target=self._timeout, daemon=True).start()
         return True
 
-    def wait_ready(self, timeout=6):
+    def wait_ready(self, timeout=9):
         self._ready.wait(timeout)
         return self.available
 
     def _timeout(self):
-        if not self._ready.wait(5):
+        if not self._ready.wait(8):
+            with self._lock:
+                if self._ready.is_set() or self._closing:
+                    return
+                self._closing = True
+                self.available = False
             self.stop()
             self.events.put(("tray_unavailable", None))
 
@@ -76,16 +81,20 @@ class Tray:
         try:
             for line in self.process.stdout:
                 event = EVENTS.get(line.strip())
-                if event == "tray_available":
-                    self.available = True
-                    self._ready.set()
-                if event and not self._closing:
-                    self.events.put((event, None))
+                with self._lock:
+                    if self._closing:
+                        continue
+                    if event == "tray_available":
+                        self.available = True
+                        self._ready.set()
+                    if event:
+                        self.events.put((event, None))
         finally:
-            self.available = False
-            self._ready.set()
-            if not self._closing:
-                self.events.put(("tray_unavailable", None))
+            with self._lock:
+                self.available = False
+                self._ready.set()
+                if not self._closing:
+                    self.events.put(("tray_unavailable", None))
             self.process.stdout.close()
             try:
                 self.process.wait(timeout=1)
@@ -151,13 +160,21 @@ class ParentPipe:
 
 def helper(language):
     try:
+        pipe = ParentPipe()
         if sys.platform.startswith("linux"):
+            from sni_tray import run as run_sni
+            if run_sni(pipe, language, emit):
+                # If an advertised item is lost, exit so the parent restores
+                # its window instead of switching invisibly to another tray.
+                return 0
+            if pipe.closed:
+                return 2
             from x11_tray import run
         elif sys.platform == "darwin":
             from macos_tray import run
         else:
             return 2
-        return run(ParentPipe(), language, emit)
+        return run(pipe, language, emit)
     except Exception:
         # Missing graphics API, closed pipe, or unsupported desktop is nonfatal.
         return 2
