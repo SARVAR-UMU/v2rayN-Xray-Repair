@@ -1,4 +1,4 @@
-"""Explicit per-user Windows autostart, independent of all VPN settings."""
+"""Explicit per-user autostart, independent of all VPN settings."""
 
 import os
 import subprocess
@@ -34,6 +34,9 @@ def read_value():
 
 
 def state():
+    if sys.platform.startswith("linux") or sys.platform == "darwin":
+        import posix_startup
+        return posix_startup.state()
     try:
         value = read_value()
         return "off" if value is None else "on" if value == command() else "conflict"
@@ -42,6 +45,9 @@ def state():
 
 
 def set_enabled(enabled):
+    if sys.platform.startswith("linux") or sys.platform == "darwin":
+        import posix_startup
+        return posix_startup.set_enabled(enabled)
     if os.name != "nt":
         raise OSError("Windows only")
     import winreg

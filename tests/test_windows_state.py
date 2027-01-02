@@ -21,6 +21,7 @@ class NativeStateTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             w.parse_listener_table(struct.pack("<I", 200))
 
+    @patch("startup.sys.platform", "win32")
     @patch("startup.command", return_value="synthetic command")
     @patch("startup.read_value")
     def test_startup_state(self, read, command):

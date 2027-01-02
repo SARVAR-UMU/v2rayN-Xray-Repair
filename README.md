@@ -1,8 +1,8 @@
 # v2rayN-Xray-Repair
 
-A small, safe Windows diagnostic toolkit for **v2rayN** and **Xray-core**.
+A small, read-only cross-platform diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-Version 0.6.1 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.7.0-alpha.4 (experimental development branch) focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
 
 [Русский README](README.ru.md) | English
 
@@ -18,11 +18,44 @@ Version 0.6.1 focuses on read-only connection diagnostics. It does not modify pr
 
 ## Requirements
 
-- Windows 10/11
-- Python 3.10 or newer
-- No third-party Python packages
+- Stable release v0.6.1: Windows 10/11 x64.
+- Experimental source v0.7.0-alpha.4: Windows 10/11, Linux, macOS (Intel and Apple Silicon targets). Native compatibility must be confirmed by CI and testing before a stable release.
+- Python 3.10+; Tkinter/Tcl/Tk for the GUI (on Debian/Ubuntu install `python3-tk` if absent). The CLI and base GUI require no third-party runtime Python packages. The optional macOS tray uses PyObjC Cocoa; the Linux StatusNotifierItem backend uses dbus-next (included in their respective native review builds).
+- Windows native tray and notifications are preserved. Linux offers optional StatusNotifierItem (Wayland-compatible and X11) and XEmbed (X11 only) click-to-restore trays; macOS offers a native menu-bar icon. Experimental opt-in native Linux/macOS notifications are available; the tray is not required for them.
 
-## Run
+## Run on Linux and macOS (experimental)
+
+Open a terminal in the source directory. Use an installed Python 3.10+ with Tkinter for the GUI; the CLI does not need Tk.
+
+```sh
+python3 app.py
+sh diagnostics.sh --local-only
+sh diagnostics.sh --demo --json
+python3 -m unittest discover -s tests -v
+python3 app.py --smoke-test
+```
+
+`sh run.sh` opens the desktop application. `diagnostics.sh` also runs under Bash or Dash and defaults to local-only when no argument is supplied. `python3 diagnose.py` performs public DNS/HTTPS checks explicitly, just as on Windows. No VPN settings are changed. Mac and Linux listeners are inspected without opening connections; unavailable snapshots are reported as unknown. Only common loopback and wildcard ports are reported, not addresses or process IDs.
+
+Linux history and preferences use `$XDG_STATE_HOME` (absolute path) or `~/.local/state`; macOS uses `~/Library/Application Support`. Each app uses the `v2rayN-Xray-Repair` subdirectory. The optional autostart setting writes only an app-specific XDG Desktop Entry or macOS LaunchAgent, never modifies VPN autostart, and applies on next graphical login. Existing different entries are not replaced. Monitoring on login requires separate consent. Support for login behavior depends on the desktop/session.
+
+### Native review builds
+
+Development CI tests Windows x64, Linux x64, macOS Intel x64 and Apple Silicon ARM64 separately. Review builds are not official releases.
+
+| Target | Review packages | Launch / installation |
+|---|---|---|
+| Windows x64 | ZIP | Extract all files and launch XrayDiagnostics.exe |
+| Linux x64 | TAR.GZ, DEB, AppImage | Extract the archive, install DEB using the graphical package manager or `sudo apt install ./<file>.deb`, or make the AppImage executable and launch it |
+| macOS Intel / Apple Silicon | TAR.GZ, DMG | Mount the appropriate DMG and copy XrayDiagnostics.app to Applications before launching; CLI directory is separate |
+
+For Linux DEB, commands after installation are `xray-diagnostics` and `xray-diagnostics-cli`; the CLI defaults to local-only without arguments. AppImage supports `--cli --local-only`, `--cli --demo`, and other explicit CLI arguments. AppImage needs a stable path to enable autostart. The supported Linux build baseline is Ubuntu 22.04 x64 (glibc 2.35+); older distributions are not guaranteed. Linux prefers an existing StatusNotifierItem host (KDE-compatible D-Bus tray, including Wayland sessions), falling back to an existing XEmbed manager on X11. The source GUI can optionally install `dbus-next==0.2.3`; native Linux review bundles include it. Click the icon to restore the window; monitoring and quit remain in the main window. The tray requires a compatible active desktop panel; desktops without one keep the window accessible. No desktop extensions or services are installed or started. Tk GUI may still require XWayland in Wayland sessions. On macOS, the menu-bar icon can open the window, start/stop monitoring and quit. On POSIX, the window is restored if the tray helper exits. Existing Windows tray and notifications remain unchanged. Linux/macOS alerts are opt-in via Notifications; Test notification sends a local synthetic alert without a network check. Linux uses the existing local D-Bus notification service and never starts it. macOS uses UserNotifications in the .app; permission is requested only on explicit enable/test, and denial or unavailable services are harmless. Actual banner delivery depends on the desktop and OS settings. No raw diagnostics, endpoints or profiles are sent.
+
+Build from a fresh checkout on the target OS: install PyInstaller and Pillow as build dependencies; on Linux additionally install `dbus-next==0.2.3` and on macOS `pyobjc-framework-Cocoa==12.1` and `pyobjc-framework-UserNotifications==12.1`. Run `python3 build_posix.py --smoke-test` then `python3 package_installers.py --smoke-test`. To additionally build AppImage on Linux, supply the verified appimagetool 1.9.1 and type2 runtime 20251108 via `--appimagetool` and `--appimage-runtime`; the script validates both SHA-256 digests. Installer verification extracts DEB, executes AppImage in extraction mode, and verifies/mounts/copies DMG, never installs the test package on the runner. CI also runs `--tray-test` with a graphical X11/macOS tray manager and tests Linux StatusNotifierItem with a simulated watcher on an isolated local D-Bus session, both from source and the actual native bundle. CI also tests Linux notifications with a simulated notification service on a private D-Bus session and probes the bundled macOS UserNotifications framework without requesting permission or sending an alert. These are not real-device delivery tests. The review archive includes available third-party license notices; audit all bundled runtime licenses before formal publication.
+
+All packaged files must remain together when extracted. Review packages are not Developer ID signed/notarized on macOS; Gatekeeper may restrict them. Do not disable system security. A Mac app opened from a mounted DMG or translocated location cannot enable autostart; copy it to a permanent location first. Check SHA256SUMS.txt before testing. See [manual device validation](docs/DEVICE_TESTING.md) and [optional Developer ID signing and notarization](docs/MACOS_DISTRIBUTION.md); those stages require actual devices and a valid Apple identity. Ordinary CI never submits anything to Apple.
+
+## Run on Windows
 
 Open PowerShell in this directory:
 
@@ -60,7 +93,7 @@ The demo and automated tests use only synthetic records. The module makes no net
 
 See the [stability guide (Russian)](docs/stability.md) for limits and interpretation.
 
-## Windows desktop application
+## Desktop application (Windows-specific facilities)
 
 Select **Русский / English** in the top-right corner. Language changes take effect immediately and the preference is saved locally. JSON report keys and command-line output remain in English.
 
@@ -129,7 +162,15 @@ When using the portable build, the startup entry points to its named launcher.
 - [x] Synthetic unit tests for stability analysis
 - [x] Windows desktop GUI with optional user-level autostart
 - [x] Synthetic unit tests for connection diagnosis
-- [ ] Automated Windows CI
+- [x] Experimental Linux/macOS source adapters and terminal launchers
+- [ ] Native CI validation and packaging on all target architectures
+- [x] Experimental Linux X11 and macOS menu-bar tray implementation
+- [x] Experimental Wayland-compatible StatusNotifierItem tray backend
+- [x] Experimental opt-in POSIX notification adapters
+- [x] Local Developer ID/notarytool preparation script (not executed with a real certificate)
+- [ ] Real Wayland/macOS desktop notification delivery validation
+- [x] Experimental AppImage, DEB and DMG packaging scripts
+- [ ] User-device validation, distribution signing and notarization
 
 ## License
 

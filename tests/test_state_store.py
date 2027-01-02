@@ -16,7 +16,7 @@ class StateTests(unittest.TestCase):
             path = Path(directory) / "state.json"
             s.save({"interval": 120, "monitor_on_login": True, "history": [
                 {"successful": 3, "attempts": 6, "mean_ms": 150.25}]}, path)
-            self.assertEqual(s.load(path), {"interval": 120, "monitor_on_login": True,
+            self.assertEqual(s.load(path), {"interval": 120, "monitor_on_login": True, "posix_notifications": False,
                              "history": [{"successful": 3, "attempts": 6, "mean_ms": 150.2}], "language": "ru"})
             self.assertEqual(list(Path(directory).iterdir()), [path])
 

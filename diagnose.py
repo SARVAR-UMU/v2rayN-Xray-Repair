@@ -8,7 +8,6 @@ import datetime as dt
 import errno
 import http.client
 import json
-import os
 import re
 import socket
 import ssl
@@ -20,22 +19,15 @@ import urllib.parse
 import urllib.request
 from pathlib import Path
 
-import windows_state
+import platform_state
 
-VERSION = "0.6.1"
+VERSION = "0.7.0-alpha.4"
 COMMON_PORTS = (10808, 10809, 1080, 1081, 2080)
 TEST_URLS = (
     "https://www.google.com/generate_204",
     "https://www.cloudflare.com/",
 )
-PROCESS_NAMES = ("v2rayN.exe", "xray.exe")
-CANDIDATE_DIRS = (
-    ("Program Files", Path(os.environ.get("ProgramFiles", r"C:\Program Files")) / "v2rayN"),
-    ("Program Files (x86)", Path(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)")) / "v2rayN"),
-    ("User home", Path.home() / "v2rayN"),
-    ("Common root folder", Path("C:/v2rayN")),
-    ("Common portable folder", Path("C:/v2rayN-windows-64")),
-)
+
 
 
 def classify_error(exc):
@@ -140,15 +132,16 @@ def check_dns(host):
 
 def check_installations():
     # Report only predefined labels, not home directory names or user paths.
-    return [label for label, path in CANDIDATE_DIRS if path.is_dir()]
+    return [label for label, path in platform_state.installation_locations() if path.is_dir()]
 
 
 def check_processes():
-    result = dict.fromkeys(PROCESS_NAMES, "unknown")
+    process_names = platform_state.process_labels()
+    result = dict.fromkeys(process_names, "unknown")
     try:
-        names = windows_state.process_names()
+        names = platform_state.process_names()
         return {name: "found" if name.lower() in names else "not found"
-                for name in PROCESS_NAMES}
+                for name in process_names}
     except (OSError, ValueError):
         return result
 
@@ -156,7 +149,7 @@ def check_processes():
 def check_ports():
     states = {str(port): "unknown" for port in COMMON_PORTS}
     try:
-        ports = windows_state.listener_ports()
+        ports = platform_state.listener_ports()
         return {str(port): "LISTENING" if port in ports else "not listening"
                 for port in COMMON_PORTS}
     except (OSError, ValueError):
