@@ -1,0 +1,81 @@
+"""Build experimental native Linux/macOS bundles on the target OS.
+
+Requires PyInstaller as a build-only dependency. No configuration or logs are
+copied. Review-only tarballs are not signed, notarized or official releases.
+"""
+
+import argparse
+import hashlib
+import platform
+import shutil
+import subprocess
+import sys
+import tarfile
+from pathlib import Path
+
+from diagnose import VERSION
+
+ROOT = Path(__file__).resolve().parent
+DIST = ROOT / "dist"
+
+
+def run(*args):
+    subprocess.run(args, cwd=ROOT, check=True, timeout=600)
+
+
+def build(name, entry, gui=False):
+    args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir",
+            "--name", name, "--distpath", str(DIST), "--workpath", str(ROOT / "build"),
+            "--specpath", str(ROOT / "build")]
+    if gui and sys.platform == "darwin":
+        args += ["--windowed", "--osx-bundle-identifier", "org.sarvar-umu.XrayDiagnostics"]
+    args.append(str(ROOT / entry))
+    run(*args)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--smoke-test", action="store_true", help="run packaged synthetic GUI and CLI checks (needs a graphical session)")
+    args = parser.parse_args()
+    if not (sys.platform.startswith("linux") or sys.platform == "darwin"):
+        parser.error("Build Linux/macOS artifacts on their respective operating systems")
+    if DIST.exists():
+        parser.error("dist already exists; use a fresh checkout/build directory")
+    if platform.machine().lower() not in {"x86_64", "amd64", "arm64", "aarch64"}:
+        parser.error("Unsupported architecture")
+    arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
+    os_label = "macos" if sys.platform == "darwin" else "linux"
+    bundle_name = f"XrayDiagnostics-v{VERSION}-{os_label}-{arch}"
+    build("XrayDiagnostics", "app.py", gui=True)
+    build("XrayDiagnosticsCLI", "diagnose.py")
+    gui = DIST / ("XrayDiagnostics.app" if sys.platform == "darwin" else "XrayDiagnostics")
+    cli = DIST / "XrayDiagnosticsCLI"
+    executable = gui / ("Contents/MacOS/XrayDiagnostics" if sys.platform == "darwin" else "XrayDiagnostics")
+    if args.smoke_test:
+        run(str(executable), "--smoke-test")
+        run(str(cli / "XrayDiagnosticsCLI"), "--demo", "--json")
+    stage = DIST / bundle_name
+    stage.mkdir()
+    shutil.move(str(gui), stage / gui.name)
+    shutil.move(str(cli), stage / cli.name)
+    for name in ("LICENSE", "README.md", "README.ru.md", "RELEASE_NOTES.md"):
+        shutil.copy2(ROOT / name, stage / name)
+    # Python installations commonly provide a runtime license alongside the executable.
+    for name in ("LICENSE.txt", "LICENSE"):
+        path = Path(sys.base_prefix) / name
+        if path.is_file():
+            shutil.copy2(path, stage / "Python-LICENSE.txt")
+            break
+    archive = DIST / (bundle_name + ".tar.gz")
+    with tarfile.open(archive, "w:gz") as handle:
+        handle.add(stage, arcname=stage.name)
+    digest = hashlib.sha256()
+    with archive.open("rb") as handle:
+        for chunk in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(chunk)
+    (DIST / "SHA256SUMS.txt").write_text(f"{digest.hexdigest()}  {archive.name}\n", encoding="utf-8")
+    print("Review build:", archive.name)
+
+
+if __name__ == "__main__":
+    main()

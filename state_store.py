@@ -5,6 +5,7 @@ import json
 import math
 import os
 import tempfile
+import sys
 from pathlib import Path
 
 INTERVALS = (30, 60, 120, 300)
@@ -12,7 +13,16 @@ MAX_HISTORY = 60
 
 
 def state_path():
-    root = Path(os.environ.get("LOCALAPPDATA") or Path.home() / "AppData" / "Local")
+    home = Path.home()
+    if sys.platform == "win32":
+        root = Path(os.environ.get("LOCALAPPDATA") or home / "AppData" / "Local")
+    elif sys.platform == "darwin":
+        root = home / "Library" / "Application Support"
+    elif sys.platform.startswith("linux"):
+        xdg = Path(os.environ.get("XDG_STATE_HOME", ""))
+        root = xdg if xdg.is_absolute() else home / ".local" / "state"
+    else:
+        raise OSError("Unsupported operating system")
     return root / "v2rayN-Xray-Repair" / "diagnostics-state.json"
 
 

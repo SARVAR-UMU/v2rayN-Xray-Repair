@@ -1,8 +1,8 @@
 # v2rayN-Xray-Repair
 
-A small, safe Windows diagnostic toolkit for **v2rayN** and **Xray-core**.
+A small, read-only cross-platform diagnostic toolkit for **v2rayN** and **Xray-core**.
 
-Version 0.6.1 focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
+Version 0.7.0-alpha.1 (experimental development branch) focuses on read-only connection diagnostics. It does not modify profiles, subscriptions, routing rules, certificates, or system proxy settings.
 
 [Русский README](README.ru.md) | English
 
@@ -18,11 +18,32 @@ Version 0.6.1 focuses on read-only connection diagnostics. It does not modify pr
 
 ## Requirements
 
-- Windows 10/11
-- Python 3.10 or newer
-- No third-party Python packages
+- Stable release v0.6.1: Windows 10/11 x64.
+- Experimental source v0.7.0-alpha.1: Windows 10/11, Linux, macOS (Intel and Apple Silicon targets). Native compatibility must be confirmed by CI and testing before a stable release.
+- Python 3.10+; Tkinter/Tcl/Tk for the GUI (on Debian/Ubuntu install `python3-tk` if absent). No third-party runtime Python packages.
+- Windows native tray and notifications remain Windows-only; POSIX GUI has single-instance protection and foreground monitoring.
 
-## Run
+## Run on Linux and macOS (experimental)
+
+Open a terminal in the source directory. Use an installed Python 3.10+ with Tkinter for the GUI; the CLI does not need Tk.
+
+```sh
+python3 app.py
+sh diagnostics.sh --local-only
+sh diagnostics.sh --demo --json
+python3 -m unittest discover -s tests -v
+python3 app.py --smoke-test
+```
+
+`sh run.sh` opens the desktop application. `diagnostics.sh` also runs under Bash or Dash and defaults to local-only when no argument is supplied. `python3 diagnose.py` performs public DNS/HTTPS checks explicitly, just as on Windows. No VPN settings are changed. Mac and Linux listeners are inspected without opening connections; unavailable snapshots are reported as unknown. Only common loopback and wildcard ports are reported, not addresses or process IDs.
+
+Linux history and preferences use `$XDG_STATE_HOME` (absolute path) or `~/.local/state`; macOS uses `~/Library/Application Support`. Each app uses the `v2rayN-Xray-Repair` subdirectory. The optional autostart setting writes only an app-specific XDG Desktop Entry or macOS LaunchAgent, never modifies VPN autostart, and applies on next graphical login. Existing different entries are not replaced. Monitoring on login requires separate consent. Support for login behavior depends on the desktop/session.
+
+### Native review builds
+
+Development CI is intended to test Windows x64, Linux x64 and macOS Intel/Apple Silicon separately. Experimental Linux/macOS tar.gz bundles can be built on the respective OS with PyInstaller as a build-only dependency; use `python3 build_posix.py --smoke-test` from a fresh checkout after installing PyInstaller. The Linux archive has a desktop executable and a CLI executable, each with its runtime directory. The macOS archive has an `.app` and a CLI directory. Keep bundled files together, and run only archives whose checksums and origin you trust. macOS review bundles are not Developer ID signed/notarized; Gatekeeper may restrict them. Do not disable system security. AppImage, DEB, DMG and Apple distribution signing are future packaging steps. CI review artifacts are not official releases.
+
+## Run on Windows
 
 Open PowerShell in this directory:
 
@@ -60,7 +81,7 @@ The demo and automated tests use only synthetic records. The module makes no net
 
 See the [stability guide (Russian)](docs/stability.md) for limits and interpretation.
 
-## Windows desktop application
+## Desktop application (Windows-specific facilities)
 
 Select **Русский / English** in the top-right corner. Language changes take effect immediately and the preference is saved locally. JSON report keys and command-line output remain in English.
 
@@ -129,7 +150,10 @@ When using the portable build, the startup entry points to its named launcher.
 - [x] Synthetic unit tests for stability analysis
 - [x] Windows desktop GUI with optional user-level autostart
 - [x] Synthetic unit tests for connection diagnosis
-- [ ] Automated Windows CI
+- [x] Experimental Linux/macOS source adapters and terminal launchers
+- [ ] Native CI validation and packaging on all target architectures
+- [ ] Linux/macOS native tray and notification integration
+- [ ] AppImage, DEB, DMG and signed release distribution
 
 ## License
 

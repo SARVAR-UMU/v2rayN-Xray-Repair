@@ -1,4 +1,4 @@
-"""Windows desktop UI for read-only v2rayN/Xray connection diagnostics."""
+"""Cross-platform desktop UI for read-only v2rayN/Xray connection diagnostics."""
 
 import argparse
 import json
@@ -14,7 +14,7 @@ import diagnose
 import stability
 import startup
 import state_store
-import windows_ui
+import desktop_platform
 
 BG = "#111827"
 PANEL = "#1e293b"
@@ -23,6 +23,7 @@ MUTED = "#94a3b8"
 ACCENT = "#38bdf8"
 GREEN = "#34d399"
 AMBER = "#fbbf24"
+FONT = "Segoe UI" if desktop_platform.WINDOWS else "TkDefaultFont"
 
 
 class DiagnosticApp:
@@ -62,11 +63,12 @@ class DiagnosticApp:
         self.counts = tk.StringVar(value=self.tr('Проверка ещё не проводилась'))
         self.style()
         self.build()
-        if not smoke:
-            self.tray = windows_ui.Tray(self.tray_events, Path(__file__).with_name("XrayDiagnostics.ico"))
+        if not smoke and desktop_platform.WINDOWS:
+            self.tray = desktop_platform.Tray(self.tray_events, Path(__file__).with_name("XrayDiagnostics.ico"))
             self.tray.language = self.language
             if not self.tray.start():
                 self.tray_button.config(state="disabled")
+        if not smoke:
             self.root.after(100, self.poll)
             if on_startup and self.monitor_on_login.get():
                 self.root.after(1500, self.start_login_monitor)
@@ -98,24 +100,24 @@ class DiagnosticApp:
     def style(self):
         style = ttk.Style(self.root)
         style.theme_use("clam")
-        style.configure("TButton", font=("Segoe UI", 10), padding=(12, 9),
+        style.configure("TButton", font=(FONT, 10), padding=(12, 9),
                         background=PANEL, foreground=TEXT, borderwidth=0)
         style.map("TButton", background=[("active", "#334155")],
                   foreground=[("disabled", MUTED)])
         style.configure("Primary.TButton", background=ACCENT, foreground=BG)
         style.map("Primary.TButton", background=[("active", "#7dd3fc")])
         style.configure("TCheckbutton", background=BG, foreground=TEXT,
-                        font=("Segoe UI", 10))
+                        font=(FONT, 10))
         style.map("TCheckbutton", background=[("active", BG)])
         style.configure("TCombobox", fieldbackground=PANEL, foreground=TEXT,
                         background=PANEL, padding=4)
         style.configure("Treeview", background=PANEL, fieldbackground=PANEL,
-                        foreground=TEXT, rowheight=31, font=("Segoe UI", 10))
+                        foreground=TEXT, rowheight=31, font=(FONT, 10))
         style.configure("Treeview.Heading", background="#334155", foreground=TEXT,
-                        font=("Segoe UI", 10, "bold"), padding=6)
+                        font=(FONT, 10, "bold"), padding=6)
         style.map("Treeview", background=[("selected", "#075985")])
 
-    def label(self, parent, text=None, variable=None, color=TEXT, font=("Segoe UI", 10), bg=BG):
+    def label(self, parent, text=None, variable=None, color=TEXT, font=(FONT, 10), bg=BG):
         return tk.Label(parent, text=text, textvariable=variable, bg=bg, fg=color,
                         font=font, anchor="w", justify="left")
 
@@ -125,7 +127,7 @@ class DiagnosticApp:
         header = tk.Frame(main, bg=BG)
         header.pack(fill="x")
         self.label(header, "Xray Connection Diagnostics",
-                   font=("Segoe UI", 23, "bold")).pack(side="left")
+                   font=(FONT, 23, "bold")).pack(side="left")
         self.label(header, "v" + diagnose.VERSION, color=MUTED).pack(side="right")
         language_box = ttk.Combobox(header, textvariable=self.language_choice,
                                     values=tuple(i18n.LANGUAGES.values()), state="readonly", width=10)
@@ -146,7 +148,7 @@ class DiagnosticApp:
             card = tk.Frame(cards, bg=PANEL, padx=13, pady=12)
             card.grid(row=0, column=index, sticky="nsew", padx=(0, 7) if index < 3 else 0)
             self.label(card, title, color=MUTED, bg=PANEL).pack(fill="x")
-            self.label(card, variable=var, font=("Segoe UI", 19, "bold"),
+            self.label(card, variable=var, font=(FONT, 19, "bold"),
                        color=TEXT, bg=PANEL).pack(fill="x", pady=(5, 0))
 
         controls = tk.Frame(main, bg=BG)
@@ -162,26 +164,28 @@ class DiagnosticApp:
                                     state="readonly", width=5)
         interval_box.pack(side="left")
         interval_box.bind("<<ComboboxSelected>>", lambda _: self.save_preferences())
-        ttk.Checkbutton(controls, text=self.tr('Автозапуск Windows'), variable=self.autostart,
-                        command=self.change_startup).pack(side="right")
+        ttk.Checkbutton(controls, text=self.tr('Автозапуск Windows') if desktop_platform.WINDOWS else self.tr('Автозапуск при входе'),
+                        variable=self.autostart, command=self.change_startup).pack(side="right")
 
         settings = tk.Frame(main, bg=BG)
         settings.pack(fill="x", pady=(0, 9))
-        ttk.Checkbutton(settings, text=self.tr('Мониторинг при входе в Windows'),
+        ttk.Checkbutton(settings, text=self.tr('Мониторинг при входе в Windows') if desktop_platform.WINDOWS else self.tr('Мониторинг при входе'),
                         variable=self.monitor_on_login, command=self.save_preferences).pack(side="left")
-        self.tray_button = ttk.Button(settings, text=self.tr('В системный трей'), command=self.hide_to_tray)
+        self.tray_button = ttk.Button(settings, text=self.tr('В системный трей') if desktop_platform.WINDOWS else self.tr('Трей (только Windows)'), command=self.hide_to_tray)
         self.tray_button.pack(side="right")
+        if not desktop_platform.WINDOWS:
+            self.tray_button.config(state="disabled")
 
         chart_panel = tk.Frame(main, bg=PANEL, padx=14, pady=9)
         chart_panel.pack(fill="x", pady=(0, 12))
         self.label(chart_panel, self.tr('История времени ответа · последние 60 проверок'),
-                   font=("Segoe UI", 11, "bold"), bg=PANEL).pack(fill="x")
+                   font=(FONT, 11, "bold"), bg=PANEL).pack(fill="x")
         self.chart = tk.Canvas(chart_panel, bg=PANEL, height=112, highlightthickness=0)
         self.chart.pack(fill="x", expand=True)
         self.chart.bind("<Configure>", lambda _: self.draw_chart())
 
         self.label(main, self.tr('Подключения и локальное состояние'),
-                   font=("Segoe UI", 13, "bold")).pack(fill="x", pady=(2, 6))
+                   font=(FONT, 13, "bold")).pack(fill="x", pady=(2, 6))
         table = tk.Frame(main, bg=BG)
         table.pack(fill="both", expand=True)
         self.tree = ttk.Treeview(table, columns=("item", "state", "time"),
@@ -205,7 +209,7 @@ class DiagnosticApp:
         ttk.Button(bottom, text=self.tr('Сохранить отчёт'), command=self.export).pack(side="left", padx=8)
         self.label(bottom, variable=self.counts, color=MUTED).pack(side="right")
         self.label(main, variable=self.status, color=ACCENT).pack(fill="x", pady=(11, 0))
-        self.label(main, self.tr('HTTPS использует настройки системы. История хранится локально. Кнопка «В системный трей» скрывает окно; выход — через меню значка.'),
+        self.label(main, self.tr('HTTPS использует настройки системы. История хранится локально. Кнопка «В системный трей» скрывает окно; выход — через меню значка.') if desktop_platform.WINDOWS else self.tr('HTTPS использует настройки системы. История хранится локально.'),
                    color=MUTED).pack(fill="x", pady=(4, 0))
 
     def insert(self, item, state, elapsed="—", ok=None):
@@ -276,7 +280,7 @@ class DiagnosticApp:
         width, height = max(canvas.winfo_width(), 240), max(canvas.winfo_height(), 100)
         if not self.history:
             canvas.create_text(width / 2, height / 2, text=self.tr('История появится после проверки'),
-                               fill=MUTED, font=("Segoe UI", 10))
+                               fill=MUTED, font=(FONT, 10))
             return
         values = [sample["mean_ms"] for sample in self.history if sample["mean_ms"] is not None]
         high = max(100.0, max(values, default=100.0) * 1.15)
@@ -285,7 +289,7 @@ class DiagnosticApp:
             y = bottom - (bottom - top) * frac
             canvas.create_line(left, y, right, y, fill="#334155")
             canvas.create_text(left - 9, y, text=self.tr("{value} мс", value=f"{high * frac:.0f}"), fill=MUTED,
-                               anchor="e", font=("Segoe UI", 9))
+                               anchor="e", font=(FONT, 9))
         previous = None
         for index, sample in enumerate(self.history):
             x = left + (right - left) * index / max(1, len(self.history) - 1)
@@ -302,7 +306,7 @@ class DiagnosticApp:
             canvas.create_oval(x - 3, y - 3, x + 3, y + 3, fill=color, outline=color)
             previous = (x, y)
         canvas.create_text(left, height - 5, text=self.tr("Проверок: {count}", count=len(self.history)),
-                           anchor="sw", fill=MUTED, font=("Segoe UI", 9))
+                           anchor="sw", fill=MUTED, font=(FONT, 9))
 
     def save_preferences(self):
         if self.smoke:
@@ -400,7 +404,7 @@ class DiagnosticApp:
     def change_startup(self):
         enabled = self.autostart.get()
         if enabled and not messagebox.askyesno(
-                self.tr('Автозапуск'), self.tr('Открывать эту программу при входе в Windows? Сетевые проверки при запуске выполняются только при включённом мониторинге при входе.')):
+                self.tr('Автозапуск'), self.tr('Открывать эту программу при входе в Windows? Сетевые проверки при запуске выполняются только при включённом мониторинге при входе.') if desktop_platform.WINDOWS else self.tr('Открывать эту программу при следующем входе? Сетевые проверки при запуске выполняются только при включённом мониторинге при входе.')):
             self.autostart.set(False)
             return
         try:
@@ -458,6 +462,12 @@ def main():
     mode.add_argument("--enable-autostart", action="store_true")
     mode.add_argument("--disable-autostart", action="store_true")
     args = parser.parse_args()
+    if not (desktop_platform.WINDOWS or desktop_platform.POSIX_DESKTOP):
+        print("Unsupported operating system.")
+        return 2
+    if not desktop_platform.WINDOWS and args.tray_test:
+        print("Native tray is currently Windows-only.")
+        return 2
     if args.enable_autostart or args.disable_autostart:
         try:
             result = startup.set_enabled(args.enable_autostart)
@@ -467,7 +477,7 @@ def main():
             print("Autostart unavailable; no VPN settings changed.")
             return 2
     if args.tray_test:
-        tray = windows_ui.Tray(queue.Queue(), Path(__file__).with_name("XrayDiagnostics.ico"))
+        tray = desktop_platform.Tray(queue.Queue(), Path(__file__).with_name("XrayDiagnostics.ico"))
         try:
             print("Native notification icon:", "OK" if tray.start() else "unavailable")
         finally:
@@ -497,7 +507,7 @@ def main():
         print("GUI smoke test: OK")
         return 0
     try:
-        lock = windows_ui.Instance()
+        lock = desktop_platform.Instance()
     except OSError:
         root = tk.Tk()
         root.withdraw()
@@ -506,7 +516,7 @@ def main():
         return 2
     try:
         if not lock.acquired:
-            if not windows_ui.show_existing():
+            if not desktop_platform.show_existing():
                 root = tk.Tk()
                 root.withdraw()
                 messagebox.showinfo(i18n.tr(state_store.load()['language'], 'Запуск'), i18n.tr(state_store.load()['language'], 'Программа уже запущена.'))
