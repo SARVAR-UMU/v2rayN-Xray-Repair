@@ -24,20 +24,22 @@ def run(*args):
     subprocess.run(args, cwd=ROOT, check=True, timeout=600)
 
 
-def build(name, entry, gui=False):
+def build(name, entry, gui=False, identity=None):
     args = [sys.executable, "-m", "PyInstaller", "--noconfirm", "--clean", "--onedir",
             "--name", name, "--distpath", str(DIST), "--workpath", str(ROOT / "build"),
             "--specpath", str(ROOT / "build")]
     if gui and sys.platform == "darwin":
         args += ["--windowed", "--osx-bundle-identifier", "org.sarvar-umu.XrayDiagnostics",
-                 "--hidden-import", "AppKit", "--hidden-import", "Foundation"]
+                 "--hidden-import", "AppKit", "--hidden-import", "Foundation", "--hidden-import", "UserNotifications"]
+    if identity:
+        args += ["--codesign-identity", identity]
     args.append(str(ROOT / entry))
     run(*args)
 
 
 def copy_licenses(stage):
     """Keep the available upstream license/notice files separate from our license."""
-    names = ("PyInstaller", "pyobjc-core", "pyobjc-framework-Cocoa", "dbus-next")
+    names = ("PyInstaller", "pyobjc-core", "pyobjc-framework-Cocoa", "pyobjc-framework-UserNotifications", "dbus-next")
     for name in names:
         try:
             distribution = metadata.distribution(name)
@@ -56,7 +58,7 @@ def copy_licenses(stage):
     (stage / "THIRD_PARTY_NOTICES.txt").write_text(
         "The project's license does not apply to third-party components.\n"
         "Python and Tcl/Tk: upstream license terms; PyInstaller: bootloader exception and upstream terms.\n"
-        "macOS status item: PyObjC core and Cocoa (MIT); see third-party-licenses.\n"
+        "macOS status item and notifications: PyObjC core, Cocoa and UserNotifications (MIT); see third-party-licenses.\n"
         "Linux StatusNotifierItem: dbus-next (MIT); see third-party-licenses.\n"
         "AppImage runtime: upstream terms at https://github.com/AppImage/type2-runtime.\n"
         "Review builds only; audit bundled runtime and dependency notices before an official release.\n", encoding="utf-8")
@@ -66,7 +68,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--smoke-test", action="store_true", help="run packaged synthetic GUI and CLI checks (needs a graphical session)")
     parser.add_argument("--tray-test", action="store_true", help="require a working native tray during smoke test")
+    parser.add_argument("--codesign-identity", help="local Developer ID Application identity (macOS, optional; requires --smoke-test)")
     args = parser.parse_args()
+    identity = team = None
+    if args.codesign_identity:
+        if sys.platform != "darwin" or not args.smoke_test:
+            parser.error("--codesign-identity requires macOS and --smoke-test")
+        from macos_signing import resolve_identity
+        identity, team = resolve_identity(args.codesign_identity)
     if not (sys.platform.startswith("linux") or sys.platform == "darwin"):
         parser.error("Build Linux/macOS artifacts on their respective operating systems")
     if DIST.exists():
@@ -76,8 +85,8 @@ def main():
     arch = "arm64" if platform.machine().lower() in ("arm64", "aarch64") else "x64"
     os_label = "macos" if sys.platform == "darwin" else "linux"
     bundle_name = f"XrayDiagnostics-v{VERSION}-{os_label}-{arch}"
-    build("XrayDiagnostics", "app.py", gui=True)
-    build("XrayDiagnosticsCLI", "diagnose.py")
+    build("XrayDiagnostics", "app.py", gui=True, identity=identity)
+    build("XrayDiagnosticsCLI", "diagnose.py", identity=identity)
     gui = DIST / ("XrayDiagnostics.app" if sys.platform == "darwin" else "XrayDiagnostics")
     cli = DIST / "XrayDiagnosticsCLI"
     executable = gui / ("Contents/MacOS/XrayDiagnostics" if sys.platform == "darwin" else "XrayDiagnostics")
@@ -92,6 +101,7 @@ def main():
     shutil.move(str(cli), stage / cli.name)
     for name in ("LICENSE", "README.md", "README.ru.md", "RELEASE_NOTES.md"):
         shutil.copy2(ROOT / name, stage / name)
+    shutil.copytree(ROOT / "docs", stage / "docs")
     # Python installations commonly provide a runtime license alongside the executable.
     for name in ("LICENSE.txt", "LICENSE"):
         path = Path(sys.base_prefix) / name
@@ -99,6 +109,9 @@ def main():
             shutil.copy2(path, stage / "Python-LICENSE.txt")
             break
     copy_licenses(stage)
+    if identity:
+        from macos_signing import verify_stage
+        verify_stage(stage, team)
     archive = DIST / (bundle_name + ".tar.gz")
     with tarfile.open(archive, "w:gz") as handle:
         handle.add(stage, arcname=stage.name)

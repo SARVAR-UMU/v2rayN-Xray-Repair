@@ -1,3 +1,19 @@
+# v0.7.0-alpha.4 — Native notifications and distribution preparation / Уведомления и подготовка распространения
+
+Experimental review only; not a stable release.
+
+- Opt-in local native notifications for Linux and macOS, with a synthetic UI test independent of the tray. Connection problem/restored messages contain fixed text, not raw diagnostic details. Linux uses existing local freedesktop D-Bus without activation; macOS UserNotifications asks permission only on explicit enable/test.
+- CI tests the Linux adapter against a private D-Bus fixture and probes the bundled macOS framework without prompting. Actual notification banners and real-device Wayland are still pending.
+- Optional local Developer ID signing path and explicit DMG notarization helper with Keychain profile, acceptance/ticket checks and final SHA-256. No certificate, actual notarization or official release was used.
+- Manual device validation checklist for Linux Wayland/X11 and macOS Intel/Apple Silicon.
+
+Экспериментальная версия для проверки, не официальный релиз.
+
+- Добровольные нативные уведомления Linux/macOS, независимые от трея; отдельный тест без сетевых запросов, сообщения о сбое/восстановлении без диагностических данных.
+- Linux проверяется на приватной D-Bus с тестовой службой; macOS — проверка наличия API в сборке без запросов разрешения. Реальные баннеры и рабочий стол Wayland ещё не проверены.
+- Подготовлены локальная подпись Developer ID и отдельная явная отправка DMG на нотарификацию через профиль Keychain, проверки приёмки, билета и SHA-256. Действительная подпись, нотарификация и официальный релиз не выполнялись.
+- Добавлен чек-лист проверки на реальных Linux и macOS.
+
 # v0.7.0-alpha.3 — Linux StatusNotifierItem / Трей Linux Wayland/X11
 
 Experimental review only; not a stable release.

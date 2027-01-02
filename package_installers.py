@@ -82,6 +82,8 @@ def copy_docs(stage, to):
             shutil.copy2(stage / name, to / name)
     if (stage / "third-party-licenses").is_dir():
         shutil.copytree(stage / "third-party-licenses", to / "third-party-licenses", symlinks=True)
+    if (stage / "docs").is_dir():
+        shutil.copytree(stage / "docs", to / "docs", symlinks=True)
 
 
 def deb_version(version):

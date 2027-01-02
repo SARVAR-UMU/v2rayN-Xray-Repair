@@ -47,6 +47,7 @@ def clean(data):
             history.append({"successful": ok, "attempts": total, "mean_ms": mean})
     return {"interval": interval if type(interval) is int and interval in INTERVALS else 60,
             "monitor_on_login": data.get("monitor_on_login") is True,
+            "posix_notifications": data.get("posix_notifications") is True,
             "history": history, "language": i18n.normalize(data.get("language"))}
 
 

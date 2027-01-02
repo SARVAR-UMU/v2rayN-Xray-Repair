@@ -1,6 +1,13 @@
 """User-interface localization. Report field names remain stable."""
 LANGUAGES = {"ru": "Русский", "en": "English"}
 EN = {
+    "Уведомления": "Notifications",
+    "Тест уведомления": "Test notification",
+    "Проверка уведомлений…": "Checking notifications…",
+    "Запрос принят системой уведомлений.": "Request accepted by the notification service.",
+    "Уведомления недоступны или не разрешены системой.": "Notifications unavailable or not permitted by the system.",
+    "Дождись завершения предыдущего уведомления.": "Wait for the previous notification request.",
+
     "Автозапуск при входе": "Autostart on sign-in",
     "Мониторинг при входе": "Monitor on sign-in",
     "Открывать эту программу при следующем входе? Сетевые проверки при запуске выполняются только при включённом мониторинге при входе.": "Open this application on the next sign-in? Network checks run only if monitoring on sign-in is enabled.",

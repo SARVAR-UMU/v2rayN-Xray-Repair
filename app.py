@@ -3,6 +3,7 @@
 import argparse
 import json
 import queue
+import sys
 import threading
 from collections import deque
 import tkinter as tk
@@ -32,6 +33,7 @@ class DiagnosticApp:
         self.results = queue.Queue()
         self.tray_events = queue.Queue()
         self.tray = None
+        self.notifier = None
         self.smoke = smoke
         self.last_health = None
         self.busy = False
@@ -56,6 +58,7 @@ class DiagnosticApp:
         self.autostart = tk.BooleanVar(value=not smoke and startup.state() == "on")
         self.interval = tk.StringVar(value=str(saved["interval"]))
         self.monitor_on_login = tk.BooleanVar(value=saved["monitor_on_login"])
+        self.notify_enabled = tk.BooleanVar(value=saved["posix_notifications"])
         self.success = tk.StringVar(value="—")
         self.latency = tk.StringVar(value="—")
         self.proxy = tk.StringVar(value="—")
@@ -66,6 +69,9 @@ class DiagnosticApp:
         if not smoke:
             self.tray = desktop_platform.Tray(self.tray_events, Path(__file__).with_name("XrayDiagnostics.ico"))
             self.tray.language = self.language
+            if not desktop_platform.WINDOWS:
+                from posix_notifications import Notifier
+                self.notifier = Notifier(self.tray_events, enabled=self.notify_enabled.get())
             if not self.tray.start() or not self.tray.available:
                 self.tray_button.config(state="disabled")
         if not smoke:
@@ -171,6 +177,11 @@ class DiagnosticApp:
         settings.pack(fill="x", pady=(0, 9))
         ttk.Checkbutton(settings, text=self.tr('Мониторинг при входе в Windows') if desktop_platform.WINDOWS else self.tr('Мониторинг при входе'),
                         variable=self.monitor_on_login, command=self.save_preferences).pack(side="left")
+        if not desktop_platform.WINDOWS:
+            ttk.Checkbutton(settings, text=self.tr('Уведомления'), variable=self.notify_enabled,
+                            command=self.change_notifications).pack(side="left", padx=(12, 4))
+            ttk.Button(settings, text=self.tr('Тест уведомления'),
+                       command=lambda: self.request_notification("test")).pack(side="left")
         self.tray_button = ttk.Button(settings, text=self.tr('В системный трей'), command=self.hide_to_tray)
         self.tray_button.pack(side="right")
         if not desktop_platform.WINDOWS:
@@ -262,12 +273,18 @@ class DiagnosticApp:
             self.draw_chart()
             self.save_preferences()
             healthy = len(ok) == len(samples)
-            if self.tray and healthy != self.last_health:
-                if not healthy:
-                    self.tray.notify(self.tr('Проблема соединения'),
-                                     self.tr("Успешно {ok} из {total} HTTPS-проверок.", ok=len(ok), total=len(samples)), True)
-                elif self.last_health is False:
-                    self.tray.notify(self.tr('Соединение восстановлено'), self.tr('Все HTTPS-проверки успешны.'))
+            if healthy != self.last_health:
+                if desktop_platform.WINDOWS and self.tray:
+                    if not healthy:
+                        self.tray.notify(self.tr('Проблема соединения'),
+                                         self.tr("Успешно {ok} из {total} HTTPS-проверок.", ok=len(ok), total=len(samples)), True)
+                    elif self.last_health is False:
+                        self.tray.notify(self.tr('Соединение восстановлено'), self.tr('Все HTTPS-проверки успешны.'))
+                elif self.notifier and self.notify_enabled.get():
+                    if not healthy:
+                        self.notifier.request("problem", self.language)
+                    elif self.last_health is False:
+                        self.notifier.request("restored", self.language)
             self.last_health = healthy
         if samples and len(ok) != len(samples):
             self.status.set(self.tr('Есть неуспешные запросы. Проверь результаты; настройки не изменены.'))
@@ -314,9 +331,24 @@ class DiagnosticApp:
         try:
             state_store.save({"interval": int(self.interval.get()),
                               "monitor_on_login": self.monitor_on_login.get(),
+                              "posix_notifications": self.notify_enabled.get(),
                               "history": list(self.history), "language": self.language})
         except (OSError, ValueError):
             self.status.set(self.tr('Не удалось сохранить локальную историю или настройки.'))
+
+    def request_notification(self, kind):
+        if self.notifier and self.notifier.request(kind, self.language):
+            self.status.set(self.tr('Проверка уведомлений…'))
+        else:
+            self.status.set(self.tr('Дождись завершения предыдущего уведомления.'))
+
+    def change_notifications(self):
+        if self.notifier:
+            self.notifier.set_enabled(self.notify_enabled.get())
+        self.save_preferences()
+        # The checkbox is explicit consent to request alerts; never prompt on launch.
+        if self.notify_enabled.get() and sys.platform == "darwin":
+            self.request_notification("authorize")
 
     def start_login_monitor(self):
         if not self.monitoring and self.monitor_on_login.get():
@@ -336,10 +368,14 @@ class DiagnosticApp:
     def poll_tray(self):
         while True:
             try:
-                event, _ = self.tray_events.get_nowait()
+                event, payload = self.tray_events.get_nowait()
             except queue.Empty:
                 return True
-            if event == "tray_show":
+            if event == "notification_result":
+                _kind, accepted = payload
+                self.status.set(self.tr('Запрос принят системой уведомлений.') if accepted else
+                                self.tr('Уведомления недоступны или не разрешены системой.'))
+            elif event == "tray_show":
                 self.show_window()
             elif event == "tray_toggle":
                 self.toggle_monitor()
@@ -449,6 +485,8 @@ class DiagnosticApp:
         self.monitoring = False
         if self.pending is not None:
             self.root.after_cancel(self.pending)
+        if self.notifier:
+            self.notifier.stop()
         if self.tray:
             self.tray.stop()
         self.root.destroy()
@@ -460,6 +498,10 @@ def main():
     mode.add_argument("--startup", action="store_true")
     mode.add_argument("--smoke-test", action="store_true")
     mode.add_argument("--tray-test", action="store_true")
+    mode.add_argument("--notification-test", action="store_true", help="send a synthetic local notification (may request OS permission)")
+    mode.add_argument("--notification-probe", action="store_true", help=argparse.SUPPRESS)
+    mode.add_argument("--notification-helper", choices=("authorize", "test", "problem", "restored"), help=argparse.SUPPRESS)
+    parser.add_argument("--notification-language", choices=("ru", "en"), default="ru", help=argparse.SUPPRESS)
     mode.add_argument("--tray-helper", choices=("ru", "en"), help=argparse.SUPPRESS)
     mode.add_argument("--enable-autostart", action="store_true")
     mode.add_argument("--disable-autostart", action="store_true")
@@ -467,6 +509,15 @@ def main():
     if not (desktop_platform.WINDOWS or desktop_platform.POSIX_DESKTOP):
         print("Unsupported operating system.")
         return 2
+    if args.notification_test or args.notification_probe or args.notification_helper:
+        if desktop_platform.WINDOWS:
+            print("This test is for Linux/macOS notifications.")
+            return 2
+        import posix_notifications as pn
+        success = (pn.probe() if args.notification_probe else
+                   pn.run(args.notification_helper or "test", args.notification_language))
+        print("Native notification:", "accepted / available" if success else "unavailable")
+        return 0 if success else 2
     if args.tray_helper:
         if not desktop_platform.POSIX_DESKTOP:
             return 2

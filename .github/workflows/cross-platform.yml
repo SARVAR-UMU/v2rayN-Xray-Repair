@@ -54,9 +54,12 @@ jobs:
       - name: Test Linux StatusNotifierItem on private D-Bus (source)
         if: runner.os == 'Linux'
         run: XRAY_SNI_TEST_PRIVATE_BUS=1 dbus-run-session -- python tests/sni_integration.py
+      - name: Test Linux notifications on private D-Bus (source)
+        if: runner.os == 'Linux'
+        run: XRAY_SNI_TEST_PRIVATE_BUS=1 dbus-run-session -- python tests/notifications_integration.py
       - name: Install native macOS tray dependency
         if: runner.os == 'macOS'
-        run: python -m pip install pyobjc-framework-Cocoa==12.1
+        run: python -m pip install pyobjc-framework-Cocoa==12.1 pyobjc-framework-UserNotifications==12.1
       - name: Test macOS shell and desktop
         if: runner.os == 'macOS'
         run: |
@@ -77,9 +80,21 @@ jobs:
         run: |
           version=$(python -c "from diagnose import VERSION; print(VERSION)")
           XRAY_SNI_TEST_PRIVATE_BUS=1 dbus-run-session -- python tests/sni_integration.py "dist/XrayDiagnostics-v$version-linux-x64/XrayDiagnostics/XrayDiagnostics"
+      - name: Test Linux notifications on private D-Bus (bundle)
+        if: runner.os == 'Linux'
+        run: |
+          version=$(python -c "from diagnose import VERSION; print(VERSION)")
+          XRAY_SNI_TEST_PRIVATE_BUS=1 dbus-run-session -- python tests/notifications_integration.py "dist/XrayDiagnostics-v$version-linux-x64/XrayDiagnostics/XrayDiagnostics"
       - name: Build and test macOS archive
         if: runner.os == 'macOS'
         run: python build_posix.py --smoke-test --tray-test
+      - name: Probe bundled macOS UserNotifications (no permission prompt)
+        if: runner.os == 'macOS'
+        run: |
+          version=$(python -c "from diagnose import VERSION; print(VERSION)")
+          arch=$(uname -m)
+          if [ "$arch" = x86_64 ]; then arch=x64; fi
+          "dist/XrayDiagnostics-v$version-macos-$arch/XrayDiagnostics.app/Contents/MacOS/XrayDiagnostics" --notification-probe
       - name: Fetch pinned AppImage build tool and runtime
         if: runner.os == 'Linux'
         run: |

@@ -27,3 +27,12 @@ config.json
 dist/
 build/
 XrayDiagnostics.ico
+
+# Local Apple signing output and sensitive credentials — never commit
+distribution/
+*.p12
+*.pfx
+*.p8
+*.keychain
+*.keychain-db
+*.mobileprovision
